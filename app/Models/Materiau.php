@@ -20,6 +20,12 @@ class Materiau extends Model
     ];
 
 
+    // علاقة المادة بالمخزون (StockMP)
+    public function stockMPs()
+    {
+        return $this->hasMany(StockMP::class, 'materiau_id');
+    }
+
     // علاقة المادة بتفاصيل الاستلام (لمعرفة كل السندات التي استلمنا فيها هذه المادة)
     public function receptionDetails()
     {

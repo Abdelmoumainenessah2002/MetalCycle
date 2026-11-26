@@ -24,11 +24,41 @@
            onfocus="this.style.borderColor='#C1121F'" onblur="this.style.borderColor='#e2e8f0'">
 </div>
 
-@if(session('success'))
-    <div style="background-color: #DCFCE7; color: #15803D; padding: 15px; border-radius: 8px; margin-bottom: 20px; font-weight: 600;">
-        {{ session('success') }}
-    </div>
-@endif
+<div id="alertContainer">
+    @if(session('success'))
+        <div class="alert-box alert-success" style="background-color: #DCFCE7; color: #15803D; padding: 15px; border-radius: 8px; margin-bottom: 20px; font-weight: 600; display: flex; align-items: center; justify-content: space-between; border: 1px solid #86EFAC;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <i class="fa-solid fa-circle-check" style="font-size: 18px;"></i>
+                <span>{{ session('success') }}</span>
+            </div>
+            <button type="button" onclick="this.closest('.alert-box').remove()" style="background: none; border: none; color: #15803D; cursor: pointer; font-size: 18px; line-height: 1; padding: 0 5px;" title="Fermer">&times;</button>
+        </div>
+    @endif
+
+    @if(session('error'))
+        <div class="alert-box alert-error" style="background-color: #FEE2E2; color: #991B1B; padding: 15px; border-radius: 8px; margin-bottom: 20px; font-weight: 600; display: flex; align-items: center; justify-content: space-between; border: 1px solid #FCA5A5;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <i class="fa-solid fa-circle-exclamation" style="font-size: 18px;"></i>
+                <span>{{ session('error') }}</span>
+            </div>
+            <button type="button" onclick="this.closest('.alert-box').remove()" style="background: none; border: none; color: #991B1B; cursor: pointer; font-size: 18px; line-height: 1; padding: 0 5px;" title="Fermer">&times;</button>
+        </div>
+    @endif
+
+    @if(isset($errors) && $errors->any())
+        <div class="alert-box alert-error" style="background-color: #FEE2E2; color: #991B1B; padding: 15px; border-radius: 8px; margin-bottom: 20px; font-weight: 600; border: 1px solid #FCA5A5;">
+            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
+                <i class="fa-solid fa-triangle-exclamation" style="font-size: 18px;"></i>
+                <span>Veuillez corriger les erreurs suivantes :</span>
+            </div>
+            <ul style="margin: 0; padding-left: 25px;">
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+</div>
 
 <div class="table-card">
     <table id="materiauTable">
@@ -69,10 +99,10 @@
 
                         {{-- فحص صلاحية الحذف --}}
                         @if(auth()->user()->canAccess($screen, 'delete'))
-                            <form action="{{ route('referentiels.materiaux.destroy', $materiau->id) }}" method="POST" onsubmit="return confirm('Supprimer ce matériau ?')" style="margin:0;">
+                            <form action="{{ route('referentiels.materiaux.destroy', $materiau->id) }}" method="POST" onsubmit="return confirmDeleteMateriau(event, this);" style="margin:0;">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="danger" style="border:none; cursor:pointer; font-size:14px; padding: 6px 12px; background: #dc2626; color: white; border-radius: 6px;">
+                                <button type="submit" class="danger" style="border:none; cursor:pointer; font-size:14px; padding: 6px 12px; background: #dc2626; color: white; border-radius: 6px;" title="Supprimer">
                                     <i class="fa-solid fa-trash"></i>
                                 </button>
                             </form>
@@ -112,7 +142,7 @@
             </div>
             <div style="display: flex; flex-direction: column; gap: 4px;">
                 <label style="font-size: 13px; color: #334155; font-weight: 600;">Unité de mesure</label>
-                <input type="text" name="unite" value="Kg" required style="padding:10px; border:1px solid #e2e8f0; border-radius:8px; width:100%; box-sizing:border-box;">
+                <input type="text" name="unite" placeholder="Ex: Kg, Tonne" required style="padding:10px; border:1px solid #e2e8f0; border-radius:8px; width:100%; box-sizing:border-box;">
             </div>
             <div style="display: flex; flex-direction: column; gap: 4px;">
                 <label style="font-size: 13px; color: #334155; font-weight: 600;">Description (Optionnelle)</label>
@@ -150,7 +180,7 @@
             </div>
             <div style="display: flex; flex-direction: column; gap: 4px;">
                 <label style="font-size: 13px; color: #334155; font-weight: 600;">Unité de mesure</label>
-                <input type="text" name="unite" id="edit_unite" required style="padding:10px; border:1px solid #e2e8f0; border-radius:8px; width:100%; box-sizing:border-box;">
+                <input type="text" name="unite" id="edit_unite" placeholder="Ex: Kg, Tonne" required style="padding:10px; border:1px solid #e2e8f0; border-radius:8px; width:100%; box-sizing:border-box;">
             </div>
             <div style="display: flex; flex-direction: column; gap: 4px;">
                 <label style="font-size: 13px; color: #334155; font-weight: 600;">Description</label>
@@ -216,6 +246,79 @@ function filterMateriauTable() {
             }
         }
     }
+}
+
+// 🗑️ معالجة حذف المادة مع دعم AJAX ورسائل التنبيه الفورية
+function confirmDeleteMateriau(event, form) {
+    if (!confirm('Supprimer ce matériau ?')) {
+        event.preventDefault();
+        return false;
+    }
+
+    event.preventDefault();
+    const url = form.action;
+    const tokenInput = form.querySelector('input[name="_token"]');
+    const token = tokenInput ? tokenInput.value : '';
+
+    fetch(url, {
+        method: 'POST',
+        headers: {
+            'X-CSRF-TOKEN': token,
+            'Accept': 'application/json',
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest'
+        },
+        body: JSON.stringify({ _method: 'DELETE' })
+    })
+    .then(async response => {
+        let data = null;
+        try {
+            data = await response.json();
+        } catch (e) {}
+
+        if (response.ok && data && data.success) {
+            const tr = form.closest('tr');
+            if (tr) {
+                tr.style.transition = 'all 0.3s ease';
+                tr.style.opacity = '0';
+                setTimeout(() => tr.remove(), 300);
+            }
+            showAlert(data.message || 'Matériau supprimé avec succès.', 'success');
+        } else {
+            const message = (data && data.message) ? data.message : 'Impossible de supprimer ce matériau : il est déjà utilisé dans le stock MP ou dans des opérations.';
+            showAlert(message, 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Erreur AJAX, soumission normale du formulaire:', error);
+        form.submit();
+    });
+
+    return false;
+}
+
+// 📢 عرض تنبيهات النظام بتصميم MetalCycle
+function showAlert(message, type = 'error') {
+    const container = document.getElementById('alertContainer');
+    if (!container) return;
+
+    const isSuccess = type === 'success';
+    const bg = isSuccess ? '#DCFCE7' : '#FEE2E2';
+    const color = isSuccess ? '#15803D' : '#991B1B';
+    const border = isSuccess ? '#86EFAC' : '#FCA5A5';
+    const icon = isSuccess ? 'fa-circle-check' : 'fa-circle-exclamation';
+
+    container.innerHTML = `
+        <div class="alert-box alert-${type}" style="background-color: ${bg}; color: ${color}; padding: 15px; border-radius: 8px; margin-bottom: 20px; font-weight: 600; display: flex; align-items: center; justify-content: space-between; border: 1px solid ${border}; box-shadow: 0 2px 4px rgba(0,0,0,0.02); transition: all 0.3s ease;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <i class="fa-solid ${icon}" style="font-size: 18px;"></i>
+                <span>${message}</span>
+            </div>
+            <button type="button" onclick="this.closest('.alert-box').remove()" style="background: none; border: none; color: ${color}; cursor: pointer; font-size: 18px; line-height: 1; padding: 0 5px;" title="Fermer">&times;</button>
+        </div>
+    `;
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 </script>
 @endsection

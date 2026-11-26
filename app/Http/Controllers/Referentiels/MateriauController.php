@@ -4,8 +4,12 @@ namespace App\Http\Controllers\Referentiels;
 
 use App\Http\Controllers\Controller;
 use App\Models\Materiau;
+use App\Models\StockMP;
+use App\Models\DemandeCollecte;
+use App\Models\ReceptionDetail;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule; // استدعاء مكتبة الفاليديشن الآمنة
+use Illuminate\Support\Facades\DB;
 
 class MateriauController extends Controller
 {
@@ -68,11 +72,61 @@ class MateriauController extends Controller
         return redirect()->back()->with('success', 'Matériau modifié avec succès!');
     }
 
-    public function destroy($id)
+    public function destroy(Request $request, $id)
     {
-        $materiau = Materiau::findOrFail($id);
-        $materiau->delete();
+        $materiau = Materiau::find($id);
 
-        return redirect()->back()->with('success', 'Matériau supprimé avec succès!');
+        if (!$materiau) {
+            $errorMessage = "Matériau introuvable.";
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $errorMessage
+                ], 404);
+            }
+            return redirect()->back()->with('error', $errorMessage);
+        }
+
+        $hasStock = StockMP::where('materiau_id', $id)->exists();
+        $hasDemandes = DemandeCollecte::where('materiau_id', $id)->exists();
+        $hasReceptionDetails = ReceptionDetail::where('materiau_id', $id)->exists();
+
+        if ($hasStock || $hasDemandes || $hasReceptionDetails) {
+            $errorMessage = "Impossible de supprimer ce matériau : il est déjà utilisé dans le stock MP ou dans des opérations.";
+            
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $errorMessage
+                ], 422);
+            }
+
+            return redirect()->back()->with('error', $errorMessage);
+        }
+
+        try {
+            $materiau->delete();
+
+            $successMessage = "Matériau supprimé avec succès.";
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => $successMessage
+                ]);
+            }
+
+            return redirect()->back()->with('success', $successMessage);
+        } catch (\Exception $e) {
+            $errorMessage = "Impossible de supprimer ce matériau : une erreur est survenue lors de la suppression.";
+            
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $errorMessage
+                ], 500);
+            }
+
+            return redirect()->back()->with('error', $errorMessage);
+        }
     }
 }

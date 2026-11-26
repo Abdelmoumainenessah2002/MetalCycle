@@ -66,6 +66,11 @@ class FilialeController extends Controller
     public function destroy($id)
     {
         $filiale = Filiale::findOrFail($id);
+
+        if ($filiale->fournisseurs()->exists()) {
+            return redirect()->back()->with('error', 'Impossible de supprimer cette filiale car elle est liée à des fournisseurs !');
+        }
+
         $filiale->delete();
 
         return redirect()->back()->with('success', 'Filiale supprimée avec succès.');

@@ -33,13 +33,36 @@
                     {{ $demande->materiau->nom ?? '---' }}
                 </td>
                 <td style="padding: 12px 15px; color: #334155;">
-                    {{ $demande->quantite_estimee }} {{ $demande->materiau->unite ?? 'Kg' }}
+                    @php
+                        $estimee = (float) ($demande->quantite_estimee ?? 0);
+                        $planifiee = (float) $demande->quantite_planifiee;
+                        $restante = (float) $demande->quantite_restante;
+                        $pctAlloc = $estimee > 0 ? min(100, round(($planifiee / $estimee) * 100)) : 0;
+                    @endphp
+                    <div style="font-weight: 600;">
+                        {{ number_format($estimee, 0, ',', ' ') }} {{ $demande->materiau->unite ?? 'Kg' }}
+                    </div>
+                    @if($planifiee > 0)
+                        <div style="font-size: 11px; color: #475569; margin-top: 3px;">
+                            <span style="color:#0284c7; font-weight:600;">{{ number_format($planifiee, 0, ',', ' ') }} Kg alloués</span>
+                            @if($restante > 0)
+                                · <span style="color:#b45309; font-weight:600;">Reste {{ number_format($restante, 0, ',', ' ') }} Kg</span>
+                            @endif
+                        </div>
+                        <div style="width: 110px; height: 5px; background: #e2e8f0; border-radius: 6px; overflow: hidden; margin-top: 3px;">
+                            <div style="width: {{ $pctAlloc }}%; height: 100%; background: {{ $restante > 0 ? '#f59e0b' : '#10b981' }};"></div>
+                        </div>
+                    @endif
                 </td>
                 <td style="padding: 12px 15px;" class="status-cell">
                     @if($demande->statut == 'En attente')
                         <span style="padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; background: #fef08a; color: #854d0e;">En attente</span>
                     @elseif($demande->statut == 'Validée')
                         <span style="padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; background: #dcfce7; color: #15803d;">Validée</span>
+                    @elseif($demande->statut == 'Partiellement planifiée')
+                        <span style="padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; background: #fef3c7; color: #b45309; white-space: nowrap;">Partiellement planifiée ({{ $pctAlloc }}%)</span>
+                    @elseif($demande->statut == 'Planifiée')
+                        <span style="padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; background: #e0f2fe; color: #0369a1;">Planifiée</span>
                     @elseif($demande->statut == 'Traitée')
                         <span style="padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; background: #e0f2fe; color: #0369a1;">Traitée</span>
                     @elseif($demande->statut == 'Annulée')

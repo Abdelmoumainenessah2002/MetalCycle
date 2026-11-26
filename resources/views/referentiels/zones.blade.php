@@ -113,7 +113,7 @@
                 </div>
                 <div style="flex: 1; display: flex; flex-direction: column; gap: 4px;">
                     <label style="font-size: 13px; color: #334155; font-weight: 600;">Unité de mesure</label>
-                    <input type="text" name="unite" value="Kg" placeholder="Ex: Kg, L, Palette" style="padding:10px 14px; border:1px solid #e2e8f0; border-radius:10px; width:100%; box-sizing:border-box; font-size: 13px; outline: none;">
+                    <input type="text" name="unite" placeholder="Ex: Kg, L, Palette" style="padding:10px 14px; border:1px solid #e2e8f0; border-radius:10px; width:100%; box-sizing:border-box; font-size: 13px; outline: none;">
                 </div>
             </div>
 

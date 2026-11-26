@@ -7,6 +7,7 @@ use App\Models\Fournisseur;
 use App\Models\Filiale;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\DB;
 
 class FournisseurController extends Controller
 {
@@ -92,6 +93,14 @@ class FournisseurController extends Controller
     public function destroy($id)
     {
         $fournisseur = Fournisseur::findOrFail($id);
+
+        $hasDemandes = DB::table('DemandeCollecte')->where('fournisseur_id', $id)->exists();
+        $hasReceptions = DB::table('Reception')->where('fournisseur_id', $id)->exists();
+
+        if ($hasDemandes || $hasReceptions) {
+            return redirect()->back()->with('error', 'Impossible de supprimer ce fournisseur car il est lié à des demandes ou des réceptions !');
+        }
+
         $fournisseur->delete();
 
         return redirect()->back()->with('success', 'Fournisseur supprimé avec succès.');

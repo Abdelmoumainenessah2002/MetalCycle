@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Equipement;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule; // استدعاء فئة التحقق الآمن لـ SQL Server
+use Illuminate\Support\Facades\DB;
 
 class EquipementController extends Controller
 {
@@ -30,6 +31,7 @@ class EquipementController extends Controller
             'code' => ['required', Rule::unique('Equipement', 'code')],
             'nom' => 'required',
             'type' => 'required',
+            'capacite_max' => 'nullable|numeric|min:0',
         ]);
 
         Equipement::create([
@@ -40,6 +42,7 @@ class EquipementController extends Controller
             'modele' => $request->modele,
             'immatriculation' => $request->immatriculation,
             'numero_serie' => $request->numero_serie,
+            'capacite_max' => $request->filled('capacite_max') ? $request->capacite_max : null,
             'etat' => 'Disponible', 
             'actif' => 1
         ]);
@@ -56,6 +59,7 @@ class EquipementController extends Controller
             'code' => ['required', Rule::unique('Equipement', 'code')->ignore($id)],
             'nom' => 'required',
             'type' => 'required',
+            'capacite_max' => 'nullable|numeric|min:0',
             'etat' => 'required',
         ]);
 
@@ -67,6 +71,7 @@ class EquipementController extends Controller
             'modele' => $request->modele,
             'immatriculation' => $request->immatriculation,
             'numero_serie' => $request->numero_serie,
+            'capacite_max' => $request->filled('capacite_max') ? $request->capacite_max : null,
             'etat' => $request->etat,
         ]);
 
@@ -77,6 +82,13 @@ class EquipementController extends Controller
     public function destroy($id)
     {
         $equipement = Equipement::findOrFail($id);
+
+        $hasMissions = DB::table('MissionCollecte')->where('equipement_id', $id)->exists();
+
+        if ($hasMissions) {
+            return redirect()->back()->with('error', 'Impossible de supprimer cet équipement car il est lié à des missions de collecte !');
+        }
+
         $equipement->delete();
 
         return redirect()->back()->with('success', 'Équipement supprimé avec succès!');

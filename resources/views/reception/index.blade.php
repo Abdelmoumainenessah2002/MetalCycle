@@ -74,17 +74,23 @@
 </style>
 
 <!-- Header Section -->
-<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
     <div>
         <h2 style="margin: 0; color: #0f172a; font-weight: 700; font-size: 24px;">Gestion des Réceptions</h2>
         <p style="margin: 4px 0 0; color: #64748b; font-size: 14px;">Suivi et contrôle du pesage de matières premières</p>
     </div>
     
-    @if(auth()->user()->canAccess($screen, 'create'))
-        <button class="btn-action btn-primary-custom" style="padding: 10px 18px; font-size: 14px; gap: 6px;" onclick="openStage1Modal()">
-            <i class="fa-solid fa-plus"></i> Nouvelle Réception
-        </button>
-    @endif
+    <div style="display: flex; align-items: center; gap: 10px;">
+        <a id="btnExportReceptionsPdf" href="{{ route('receptions.export.pdf') }}" target="_blank" class="btn-action" style="background-color: #C1121F; color: #ffffff; padding: 10px 18px; font-size: 14px; gap: 8px; text-decoration: none; border-radius: 8px; font-weight: 600; display: inline-flex; align-items: center; box-shadow: 0 2px 4px rgba(193,18,31,0.25);">
+            <i class="fa-solid fa-file-pdf"></i> Imprimer Liste PDF
+        </a>
+
+        @if(auth()->user()->canAccess($screen, 'create'))
+            <button class="btn-action btn-primary-custom" style="padding: 10px 18px; font-size: 14px; gap: 6px;" onclick="openStage1Modal()">
+                <i class="fa-solid fa-plus"></i> Nouvelle Réception
+            </button>
+        @endif
+    </div>
 </div>
 
 <!-- Stats Widgets -->
@@ -121,14 +127,42 @@
 </div>
 
 @if(session('success'))
-    <div style="background-color: #DCFCE7; color: #15803D; padding: 12px 16px; border-radius: 10px; margin-bottom: 20px; font-weight: 600; font-size: 14px; border: 1px solid #86EFAC;">
-        <i class="fa-solid fa-circle-check" style="margin-right: 6px;"></i> {{ session('success') }}
+    <div style="background-color: #DCFCE7; color: #15803D; padding: 12px 16px; border-radius: 10px; margin-bottom: 20px; font-weight: 600; font-size: 14px; border: 1px solid #86EFAC; display: flex; align-items: center; justify-content: space-between;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+            <i class="fa-solid fa-circle-check" style="font-size: 16px;"></i>
+            <span>{{ session('success') }}</span>
+        </div>
+        <button type="button" onclick="this.parentElement.remove()" style="background:none; border:none; color:#15803D; cursor:pointer; font-size:18px; line-height:1;">&times;</button>
     </div>
 @endif
 
-@if ($errors->any())
+@if(session('warning'))
+    <div style="background-color: #FEF3C7; color: #92400E; padding: 12px 16px; border-radius: 10px; margin-bottom: 20px; font-weight: 600; font-size: 14px; border: 1px solid #FCD34D; display: flex; align-items: center; justify-content: space-between;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+            <i class="fa-solid fa-triangle-exclamation" style="font-size: 16px;"></i>
+            <span>{{ session('warning') }}</span>
+        </div>
+        <button type="button" onclick="this.parentElement.remove()" style="background:none; border:none; color:#92400E; cursor:pointer; font-size:18px; line-height:1;">&times;</button>
+    </div>
+@endif
+
+@if(session('error'))
+    <div style="background-color: #FEE2E2; color: #991B1B; padding: 12px 16px; border-radius: 10px; margin-bottom: 20px; font-weight: 600; font-size: 14px; border: 1px solid #FCA5A5; display: flex; align-items: center; justify-content: space-between;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+            <i class="fa-solid fa-circle-exclamation" style="font-size: 16px;"></i>
+            <span>{{ session('error') }}</span>
+        </div>
+        <button type="button" onclick="this.parentElement.remove()" style="background:none; border:none; color:#991B1B; cursor:pointer; font-size:18px; line-height:1;">&times;</button>
+    </div>
+@endif
+
+@if (isset($errors) && $errors->any())
     <div style="background-color: #FEE2E2; color: #991B1B; padding: 12px 16px; border-radius: 10px; margin-bottom: 20px; font-weight: 600; font-size: 14px; border: 1px solid #FCA5A5;">
-        <ul style="margin:0; padding-left:18px;">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <span>Veuillez corriger les erreurs suivantes :</span>
+        </div>
+        <ul style="margin:0; padding-left:22px;">
             @foreach ($errors->all() as $error)
                 <li>{{ $error }}</li>
             @endforeach
@@ -136,41 +170,104 @@
     </div>
 @endif
 
-<!-- شريط البحث والتصفية -->
-<div style="margin-bottom: 15px; display: flex; gap: 12px; max-width: 850px; flex-wrap: wrap;">
-    <div style="position: relative; flex: 2; min-width: 220px;">
-        <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 13px;"></i>
-        <input type="text" id="searchMissionInput" value="{{ request('search') }}" placeholder="Rechercher par N° Mission ou Réception..." style="width: 100%; padding: 9px 12px 9px 36px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; outline: none;">
-    </div>
+<!-- Filtres Avancés Multi-Critères -->
+<div style="background: white; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px 20px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.02);">
+    <div style="display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end;">
+        
+        <!-- Recherche Texte -->
+        <div style="flex: 2; min-width: 220px;">
+            <label style="display: block; font-size: 11px; font-weight: 700; color: #475569; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.3px;">
+                <i class="fa-solid fa-magnifying-glass" style="margin-right: 4px; color: #94a3b8;"></i> Recherche
+            </label>
+            <div style="position: relative;">
+                <input type="text" id="searchMissionInput" value="{{ request('search') }}" placeholder="N° Réception, Mission, ou Matricule..." style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; outline: none; background: #ffffff; transition: border-color 0.2s;">
+            </div>
+        </div>
 
-    <div style="flex: 1; min-width: 170px;">
-        <select id="filterStatutSelect" style="width: 100%; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; background: white; outline: none; cursor: pointer; font-weight: 500; color: #0f172a;">
-            <option value="">Tous les statuts</option>
-            <option value="En attente Tare" {{ request('statut') == 'En attente Tare' ? 'selected' : '' }}>1. En attente Tare</option>
-            <option value="En attente Validation" {{ request('statut') == 'En attente Validation' ? 'selected' : '' }}>2. En attente Validation</option>
-            <option value="Acceptée" {{ request('statut') == 'Acceptée' ? 'selected' : '' }}>3. Acceptée</option>
-            <option value="Refusée" {{ request('statut') == 'Refusée' ? 'selected' : '' }}>3. Refusée</option>
-        </select>
-    </div>
+        <!-- Statut -->
+        <div style="flex: 1.2; min-width: 160px;">
+            <label style="display: block; font-size: 11px; font-weight: 700; color: #475569; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.3px;">
+                <i class="fa-solid fa-tag" style="margin-right: 4px; color: #94a3b8;"></i> Statut
+            </label>
+            <select id="filterStatutSelect" style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; background: white; outline: none; cursor: pointer; color: #0f172a;">
+                <option value="">Tous les statuts</option>
+                <option value="En attente Tare" {{ request('statut') == 'En attente Tare' ? 'selected' : '' }}>En attente Tare</option>
+                <option value="En attente Validation" {{ request('statut') == 'En attente Validation' ? 'selected' : '' }}>En attente Validation</option>
+                <option value="Acceptée" {{ request('statut') == 'Acceptée' ? 'selected' : '' }}>Acceptée</option>
+                <option value="Refusée" {{ request('statut') == 'Refusée' ? 'selected' : '' }}>Refusée</option>
+            </select>
+        </div>
 
-    <div style="flex: 1; min-width: 150px;">
-        <input type="date" id="filterDateInput" value="{{ request('date') }}" style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; outline: none; color: #0f172a; background: white;">
+        <!-- Fournisseur -->
+        <div style="flex: 1.5; min-width: 180px;">
+            <label style="display: block; font-size: 11px; font-weight: 700; color: #475569; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.3px;">
+                <i class="fa-solid fa-building" style="margin-right: 4px; color: #94a3b8;"></i> Fournisseur
+            </label>
+            <select id="filterFournisseurSelect" style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; background: white; outline: none; cursor: pointer; color: #0f172a;">
+                <option value="">Tous les fournisseurs</option>
+                @foreach($fournisseurs as $fr)
+                    <option value="{{ $fr->id }}" {{ request('fournisseur_id') == $fr->id ? 'selected' : '' }}>
+                        {{ $fr->nom_fournisseur }}
+                    </option>
+                @endforeach
+            </select>
+        </div>
+
+        <!-- Matière -->
+        <div style="flex: 1.3; min-width: 160px;">
+            <label style="display: block; font-size: 11px; font-weight: 700; color: #475569; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.3px;">
+                <i class="fa-solid fa-boxes-stacked" style="margin-right: 4px; color: #94a3b8;"></i> Matière
+            </label>
+            <select id="filterMateriauSelect" style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; background: white; outline: none; cursor: pointer; color: #0f172a;">
+                <option value="">Toutes les matières</option>
+                @foreach($materiaux as $mat)
+                    <option value="{{ $mat->id }}" {{ request('materiau_id') == $mat->id ? 'selected' : '' }}>
+                        {{ $mat->nom }}
+                    </option>
+                @endforeach
+            </select>
+        </div>
+
+        <!-- Période : Date début -->
+        <div style="flex: 1; min-width: 135px;">
+            <label style="display: block; font-size: 11px; font-weight: 700; color: #475569; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.3px;">
+                <i class="fa-regular fa-calendar-days" style="margin-right: 4px; color: #94a3b8;"></i> Date début
+            </label>
+            <input type="date" id="filterDateDebutInput" value="{{ request('date_debut') }}" style="width: 100%; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; outline: none; color: #0f172a; background: white;">
+        </div>
+
+        <!-- Période : Date fin -->
+        <div style="flex: 1; min-width: 135px;">
+            <label style="display: block; font-size: 11px; font-weight: 700; color: #475569; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.3px;">
+                <i class="fa-regular fa-calendar-check" style="margin-right: 4px; color: #94a3b8;"></i> Date fin
+            </label>
+            <input type="date" id="filterDateFinInput" value="{{ request('date_fin') }}" style="width: 100%; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; outline: none; color: #0f172a; background: white;">
+        </div>
+
+        <!-- Bouton Reset -->
+        <div style="flex: 0 0 auto;">
+            <button type="button" id="btnResetFilters" title="Réinitialiser tous les filtres" style="height: 37px; width: 38px; border: 1px solid #cbd5e1; background: #f8fafc; color: #64748b; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: all 0.2s ease;">
+                <i class="fa-solid fa-rotate-right"></i>
+            </button>
+        </div>
+
     </div>
 </div>
 
 <!-- Main Table -->
-<div style="background: white; border-radius: 12px; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(0,0,0,0.02); overflow: hidden;">
-    <table id="receptionsTable" style="width: 100%; border-collapse: collapse; text-align: left; font-size: 13px;">
-        <thead style="background-color: #f8fafc; border-bottom: 1px solid #e2e8f0;">
+<div style="background: white; border-radius: 12px; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(0,0,0,0.02); overflow-x: auto;">
+    <table id="receptionsTable" style="width: 100%; min-width: 980px; border-collapse: collapse; text-align: left; font-size: 13px;">
+        <thead style="background-color: #111827; border-bottom: 1px solid #1e293b;">
             <tr>
-                <th style="padding: 12px 16px; color: #ffffff; font-weight: 700;">N° Réception</th>
-                <th style="padding: 12px 16px; color: #ffffff; font-weight: 700;">Type / Mission</th>
-                <th style="padding: 12px 16px; color: #ffffff; font-weight: 700;">Poids Fournisseur</th>
-                <th style="padding: 12px 16px; color: #ffffff; font-weight: 700;">Poids Brut (Entrée)</th>
-                <th style="padding: 12px 16px; color: #ffffff; font-weight: 700;">Poids Tare (Sortie)</th>
-                <th style="padding: 12px 16px; color: #ffffff; font-weight: 700;">Poids Net</th>
-                <th style="padding: 12px 16px; color: #ffffff; font-weight: 700;">Statut</th>
-                <th style="padding: 12px 16px; color: #ffffff; font-weight: 700; text-align: center;">Actions</th>
+                <th style="padding: 12px 14px; color: #ffffff; font-weight: 700; white-space: nowrap;">N° Réception</th>
+                <th style="padding: 12px 14px; color: #ffffff; font-weight: 700; white-space: nowrap;">Date</th>
+                <th style="padding: 12px 14px; color: #ffffff; font-weight: 700;">Type / Mission</th>
+                <th style="padding: 12px 14px; color: #ffffff; font-weight: 700;">Poids Fournisseur</th>
+                <th style="padding: 12px 14px; color: #ffffff; font-weight: 700;">Poids Brut (Entrée)</th>
+                <th style="padding: 12px 14px; color: #ffffff; font-weight: 700;">Poids Tare (Sortie)</th>
+                <th style="padding: 12px 14px; color: #ffffff; font-weight: 700;">Poids Net</th>
+                <th style="padding: 12px 14px; color: #ffffff; font-weight: 700; text-align: center;">Statut</th>
+                <th style="padding: 12px 14px; color: #ffffff; font-weight: 700; text-align: center;">Actions</th>
             </tr>
         </thead>
         <tbody id="receptionsTbody">
@@ -197,50 +294,6 @@
                 @csrf
                 <input type="hidden" id="formMethod" name="_method" value="POST">
                 <input type="hidden" name="date_reception" id="r_date_hidden">
-
-                <!-- Validation Section -->
-<div id="validationSection" class="modal-section" style="display:none; background: #eff6ff; border-color: #bfdbfe;">
-    <div class="modal-section-title" style="color: #1e40af;"><i class="fa-solid fa-clipboard-check"></i> Étape De Validation Officielle</div>
-    <div style="display: flex; gap: 12px; margin-bottom: 10px; flex-wrap: wrap;">
-        <div style="flex: 1; min-width: 180px; display: flex; flex-direction: column; gap: 4px;">
-            <label style="font-size: 12px; font-weight: 700; color: #1e40af;">Décision *</label>
-            <select name="statut" id="r_statut_validation" onchange="toggleNumeroRequirement()" style="padding:8px 12px; border:1px solid #93c5fd; border-radius:8px; background:white; font-weight:600; font-size:13px;">
-                <option value="Acceptée">Acceptée (Approuvée)</option>
-                <option value="Refusée">Refusée (Rejetée)</option>
-            </select>
-        </div>
-        
-        <div style="flex: 1; min-width: 180px; display: flex; flex-direction: column; gap: 4px;" id="numeroGroup">
-            <label style="font-size: 12px; font-weight: 700; color: #1e40af;">N° Réception Officiel *</label>
-            <!-- 🟢 تم تعديل الـ id إلى r_numero وإلغاء الاعتماد المباشر على $reception -->
-            <input type="text" 
-                   name="numero" 
-                   id="r_numero" 
-                   style="padding:8px 12px; border:1px solid #93c5fd; border-radius:8px; font-size:13px; background:white;"
-                   placeholder="Généré automatiquement..." 
-                  >
-        </div>
-
-        <div style="flex: 1; min-width: 180px; display: flex; flex-direction: column; gap: 4px;" id="dateValidationGroup">
-            <label id="lbl_date_validation_modal" style="font-size: 12px; font-weight: 700; color: #1e40af;">Date de Validation</label>
-            <input type="datetime-local" 
-                   name="date_validation" 
-                   id="r_date_validation" 
-                   readonly 
-                   style="padding:8px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px; background:#f1f5f9; color:#475569; pointer-events: none;">
-        </div>
-    </div>
-
-    <div style="display: flex; flex-direction: column; gap: 4px;" id="zoneGroup">
-        <label style="font-size: 12px; font-weight: 700; color: #1e40af;">Zone de Stockage *</label>
-        <select name="zone_stockage_id" id="r_zone" style="padding:8px 12px; border:1px solid #93c5fd; border-radius:8px; background:white; font-size:13px;">
-            <option value="">Sélectionnez la zone de stockage...</option>
-            @foreach($zones as $zn) 
-                <option value="{{ $zn->id }}">{{ $zn->nom }}</option> 
-            @endforeach
-        </select>
-    </div>
-</div>
 
                 <!-- Logistics Section -->
                 <div class="modal-section">
@@ -292,6 +345,14 @@
                             <input type="text" id="r_camion_mat" readonly style="padding:8px 12px; border:1px solid #e2e8f0; border-radius:8px; background:#f1f5f9; font-size:13px;">
                         </div>
                     </div>
+
+                    <div id="missionAllocatedGroup" style="display: none; margin-top: 10px; padding: 9px 12px; border-radius: 8px; background: #eff6ff; border: 1px solid #bfdbfe; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+                        <div style="font-size: 12px; font-weight: 700; color: #1e40af;">
+                            <i class="fa-solid fa-box-open" style="margin-right: 5px;"></i>
+                            Quantité allouée / attendue (Mission)
+                        </div>
+                        <div id="r_quantite_allouee_display" style="font-size: 13px; font-weight: 800; color: #0369a1;">---</div>
+                    </div>
                 </div>
 
                 <!-- Article & Stockage Section -->
@@ -306,6 +367,10 @@
                                     <option value="{{ $m->id }}">{{ $m->nom }} ({{ $m->unite }})</option>
                                 @endforeach
                             </select>
+                            <input type="hidden" name="materiau_id" id="r_materiau_id_hidden" value="" disabled>
+                            <small id="materiauLockedHint" style="display:none; color:#0369a1; font-weight:600; font-size:11px;">
+                                <i class="fa-solid fa-lock"></i> Matière définie automatiquement par la demande de la mission
+                            </small>
                         </div>
 
                         <div style="flex: 1; min-width: 120px; display: flex; flex-direction: column; gap: 4px;">
@@ -329,6 +394,12 @@
                 <div id="weightComparisonAlert" style="display:none; padding: 12px 16px; border-radius: 10px; font-weight: 600; font-size: 13px; align-items: center; gap: 10px; margin-bottom: 4px;">
                     <i id="weightAlertIcon" class="fa-solid" style="font-size: 16px;"></i>
                     <span id="weightAlertText"></span>
+                </div>
+
+                <!-- MISSION ALLOCATION COMPARISON ALERT -->
+                <div id="missionAllocationComparisonAlert" style="display:none; padding: 11px 16px; border-radius: 10px; font-weight: 600; font-size: 12.5px; align-items: center; gap: 10px; margin-bottom: 4px;">
+                    <i id="missionAllocAlertIcon" class="fa-solid" style="font-size: 15px;"></i>
+                    <span id="missionAllocAlertText"></span>
                 </div>
 
                 <!-- Weights Section -->
@@ -357,12 +428,74 @@
                     </div>
                 </div>
 
-                <div style="display: flex; flex-direction: column; gap: 4px;">
-                    <label style="font-size: 12px; font-weight: 600;">Observation</label>
-                    <textarea name="observation" id="r_observation" rows="2" style="padding:8px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px; resize:none;"></textarea>
+                <!-- 4. Observation -->
+                <div style="display: flex; flex-direction: column; gap: 4px;" id="observationContainer">
+                    <label style="font-size: 12px; font-weight: 600;" id="lbl_observation">Observation</label>
+                    <textarea name="observation" id="r_observation" rows="2" placeholder="Remarques complémentaires..." style="padding:8px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px; resize:none; transition: all 0.2s ease;"></textarea>
                 </div>
 
-                <div style="display:flex; justify-content: flex-end; gap:10px; margin-top:10px; padding-top: 10px; border-top: 1px solid #e2e8f0;">
+                <!-- 5. ÉTAPE DE VALIDATION OFFICIELLE (Placée en bas comme étape finale irréversible) -->
+                <div id="validationSection" class="modal-section" style="display:none; background: #f0f7ff; border: 2px solid #3b82f6; border-radius: 12px; padding: 18px; margin-top: 6px; box-shadow: 0 4px 6px -1px rgba(59, 130, 246, 0.08); transition: all 0.3s ease;">
+                    <div id="validationHeader" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #bfdbfe;">
+                        <div class="modal-section-title" id="validationTitle" style="color: #1e40af; font-size: 13px; font-weight: 800; display: flex; align-items: center; gap: 8px; margin: 0;">
+                            <i class="fa-solid fa-clipboard-check" style="font-size: 16px;"></i> ÉTAPE DE VALIDATION OFFICIELLE
+                        </div>
+                        <span id="validationBadge" style="background: #dbeafe; color: #1e40af; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.5px;">
+                            <i class="fa-solid fa-lock"></i> Décision Irréversible
+                        </span>
+                    </div>
+
+                    <!-- Message d'alerte contextuel si aucune décision n'est sélectionnée -->
+                    <div id="decisionAlertMessage" style="display: none; background-color: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5; padding: 10px 14px; border-radius: 8px; font-size: 12px; font-weight: 600; margin-bottom: 12px; align-items: center; gap: 8px;">
+                        <i class="fa-solid fa-circle-exclamation" style="font-size: 15px;"></i>
+                        <span id="decisionAlertText">Veuillez sélectionner une décision finale (Acceptée ou Refusée) avant de clôturer la réception.</span>
+                    </div>
+
+                    <div style="display: flex; gap: 12px; margin-bottom: 10px; flex-wrap: wrap;">
+                        <div style="flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 4px;">
+                            <label style="font-size: 12px; font-weight: 700; color: #1e40af;" id="lbl_decision">Décision *</label>
+                            <select name="statut" id="r_statut_validation" onchange="toggleNumeroRequirement()" style="padding:9px 12px; border:2px solid #93c5fd; border-radius:8px; background:white; font-weight:700; font-size:13px; outline:none; transition: all 0.2s ease;">
+                                <option value="" selected disabled>-- Choisir la décision finale --</option>
+                                <option value="Acceptée">Acceptée (Approuvée)</option>
+                                <option value="Refusée">Refusée (Rejetée)</option>
+                            </select>
+                        </div>
+                        
+                        <div style="flex: 1; min-width: 180px; display: none; flex-direction: column; gap: 4px;" id="numeroGroup">
+                            <label style="font-size: 12px; font-weight: 700; color: #1e40af;">N° Réception Officiel *</label>
+                            <input type="text" 
+                                   name="numero" 
+                                   id="r_numero" 
+                                   style="padding:8px 12px; border:1px solid #93c5fd; border-radius:8px; font-size:13px; background:#f1f5f9; color:#64748b;"
+                                   placeholder="Généré automatiquement par le système"
+                                   readonly>
+                        </div>
+
+                        <div style="flex: 1; min-width: 180px; display: none; flex-direction: column; gap: 4px;" id="dateValidationGroup">
+                            <label id="lbl_date_validation_modal" style="font-size: 12px; font-weight: 700; color: #1e40af;">Date de Validation</label>
+                            <input type="datetime-local" 
+                                   name="date_validation" 
+                                   id="r_date_validation" 
+                                   readonly 
+                                   style="padding:8px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px; background:#f1f5f9; color:#475569; pointer-events: none;">
+                        </div>
+                    </div>
+
+                    <div style="display: none; flex-direction: column; gap: 4px;" id="zoneGroup">
+                        <label style="font-size: 12px; font-weight: 700; color: #1e40af;" id="lbl_zone">Zone de Stockage *</label>
+                        <select name="zone_stockage_id" id="r_zone" style="padding:9px 12px; border:1px solid #93c5fd; border-radius:8px; background:white; font-size:13px;">
+                            <option value="">Sélectionnez la zone de stockage...</option>
+                            @foreach($zones as $zn) 
+                                <option value="{{ $zn->id }}">{{ $zn->nom }}</option> 
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+
+                <div style="display:flex; justify-content: flex-end; align-items: center; gap:10px; margin-top:10px; padding-top: 10px; border-top: 1px solid #e2e8f0;">
+                    <a href="#" id="btnPrintPdf" target="_blank" class="btn-action" style="display:none; text-decoration: none; align-items: center; gap: 6px; padding: 8px 16px; background-color: #C1121F; color: #ffffff; border-radius: 8px; font-weight: 700; font-size: 13px; box-shadow: 0 2px 4px rgba(193,18,31,0.25);">
+                        <i class="fa-solid fa-print"></i> Imprimer Bon de Réception
+                    </a>
                     <button type="button" onclick="closeModal()" class="btn-action btn-info-custom" style="padding: 8px 14px;">Fermer</button>
                     <button type="submit" id="btnSubmit" class="btn-action btn-primary-custom" style="padding: 8px 14px;">Enregistrer</button>
                 </div>
@@ -378,33 +511,119 @@
     
     let searchTimeout = null;
     let searchController = null;
-    let lastSearchQuery = null;
-    let lastStatutQuery = null;
-    let lastDateQuery = null;
+    let lastFilterSignature = null;
+
+    function getFilterParams() {
+        const searchInput = document.getElementById('searchMissionInput');
+        const statutSelect = document.getElementById('filterStatutSelect');
+        const fournisseurSelect = document.getElementById('filterFournisseurSelect');
+        const materiauSelect = document.getElementById('filterMateriauSelect');
+        const dateDebutInput = document.getElementById('filterDateDebutInput');
+        const dateFinInput = document.getElementById('filterDateFinInput');
+
+        const search = searchInput ? searchInput.value.trim() : '';
+        const statut = statutSelect ? statutSelect.value : '';
+        const fournisseur_id = fournisseurSelect ? fournisseurSelect.value : '';
+        const materiau_id = materiauSelect ? materiauSelect.value : '';
+        const date_debut = dateDebutInput ? dateDebutInput.value : '';
+        const date_fin = dateFinInput ? dateFinInput.value : '';
+
+        const params = new URLSearchParams();
+        if (search) params.append('search', search);
+        if (statut) params.append('statut', statut);
+        if (fournisseur_id) params.append('fournisseur_id', fournisseur_id);
+        if (materiau_id) params.append('materiau_id', materiau_id);
+        if (date_debut) params.append('date_debut', date_debut);
+        if (date_fin) params.append('date_fin', date_fin);
+
+        return params;
+    }
+
+    function updatePdfExportUrl() {
+        const btnExport = document.getElementById('btnExportReceptionsPdf');
+        if (!btnExport) return;
+        const baseUrl = "{{ route('receptions.export.pdf') }}";
+        const params = getFilterParams();
+        const queryString = params.toString();
+        btnExport.href = queryString ? `${baseUrl}?${queryString}` : baseUrl;
+    }
 
     document.addEventListener('DOMContentLoaded', function () {
         const searchInput = document.getElementById('searchMissionInput');
         const statutSelect = document.getElementById('filterStatutSelect');
-        const dateInput = document.getElementById('filterDateInput');
+        const fournisseurSelect = document.getElementById('filterFournisseurSelect');
+        const materiauSelect = document.getElementById('filterMateriauSelect');
+        const dateDebutInput = document.getElementById('filterDateDebutInput');
+        const dateFinInput = document.getElementById('filterDateFinInput');
+        const btnResetFilters = document.getElementById('btnResetFilters');
         const receptionForm = document.getElementById('receptionForm');
 
+        updatePdfExportUrl();
+
         if (receptionForm) {
-            receptionForm.addEventListener('submit', function () {
+            receptionForm.addEventListener('submit', function (e) {
+                const validationSection = document.getElementById('validationSection');
+                const isValidationStage = validationSection && validationSection.style.display !== 'none';
+
+                if (isValidationStage) {
+                    const decisionSelect = document.getElementById('r_statut_validation');
+                    const decision = decisionSelect ? decisionSelect.value : '';
+
+                    // 1. Décision obligatoire explicite
+                    if (!decision || (decision !== 'Acceptée' && decision !== 'Refusée')) {
+                        e.preventDefault();
+                        showDecisionAlert("Veuillez sélectionner une décision finale (Acceptée ou Refusée) avant de clôturer la réception.");
+                        if (decisionSelect) decisionSelect.focus();
+                        return false;
+                    }
+
+                    // 2. Vérification et confirmation pour Acceptée
+                    if (decision === 'Acceptée') {
+                        const zoneSelect = document.getElementById('r_zone');
+                        if (!zoneSelect || !zoneSelect.value) {
+                            e.preventDefault();
+                            showDecisionAlert("Veuillez sélectionner une zone de stockage pour stocker la matière acceptée.");
+                            if (zoneSelect) zoneSelect.focus();
+                            return false;
+                        }
+
+                        const confirmed = confirm("Confirmez-vous l'ACCEPTATION définitive de cette réception et la mise à jour du stock MP ? Cette action est irréversible.");
+                        if (!confirmed) {
+                            e.preventDefault();
+                            return false;
+                        }
+                    } else if (decision === 'Refusée') {
+                        // 3. Vérification motif et confirmation pour Refusée
+                        const obsInput = document.getElementById('r_observation');
+                        if (obsInput && !obsInput.value.trim()) {
+                            e.preventDefault();
+                            showDecisionAlert("Veuillez obligatoirement renseigner le motif du refus dans le champ Observation.");
+                            obsInput.focus();
+                            return false;
+                        }
+
+                        const confirmed = confirm("⚠️ ATTENTION : Vous êtes sur le point de REFUSER définitivement cette réception. Aucun stock ne sera ajouté et cette action est irréversible. Voulez-vous continuer ?");
+                        if (!confirmed) {
+                            e.preventDefault();
+                            return false;
+                        }
+                    }
+                }
+
                 enableAllInputs();
             });
         }
     
         function fetchFilteredData(pageUrl = null) {
-            const search = searchInput ? searchInput.value.trim() : '';
-            const statut = statutSelect ? statutSelect.value : '';
-            const date = dateInput ? dateInput.value : '';
-    
-            if (!pageUrl && search === lastSearchQuery && statut === lastStatutQuery && date === lastDateQuery) {
+            const params = getFilterParams();
+            const currentSignature = params.toString();
+
+            if (!pageUrl && currentSignature === lastFilterSignature) {
                 return;
             }
-            lastSearchQuery = search;
-            lastStatutQuery = statut;
-            lastDateQuery = date;
+            lastFilterSignature = currentSignature;
+
+            updatePdfExportUrl();
     
             if (searchController) {
                 searchController.abort();
@@ -412,8 +631,9 @@
             searchController = new AbortController();
     
             let url = pageUrl || "{{ route('reception.index') }}";
-            const params = new URLSearchParams({ search: search, statut: statut, date: date });
-            const fetchUrl = url.includes('?') ? `${url}&${params.toString()}` : `${url}?${params.toString()}`;
+            const fetchUrl = url.includes('?') 
+                ? `${url}&${currentSignature}` 
+                : (currentSignature ? `${url}?${currentSignature}` : url);
     
             window.history.pushState({}, '', fetchUrl);
     
@@ -450,20 +670,59 @@
         if (searchInput) {
             searchInput.addEventListener('input', function () {
                 clearTimeout(searchTimeout);
-                searchTimeout = setTimeout(() => fetchFilteredData(), 400);
+                searchTimeout = setTimeout(() => fetchFilteredData(), 350);
             });
         }
     
         if (statutSelect) {
             statutSelect.addEventListener('change', () => {
-                lastSearchQuery = null;
+                lastFilterSignature = null;
+                fetchFilteredData();
+            });
+        }
+
+        if (fournisseurSelect) {
+            fournisseurSelect.addEventListener('change', () => {
+                lastFilterSignature = null;
+                fetchFilteredData();
+            });
+        }
+
+        if (materiauSelect) {
+            materiauSelect.addEventListener('change', () => {
+                lastFilterSignature = null;
                 fetchFilteredData();
             });
         }
     
-        if (dateInput) {
-            dateInput.addEventListener('change', () => {
-                lastSearchQuery = null;
+        const receptionDateController = (window.MetalCycleDates && dateDebutInput && dateFinInput)
+            ? window.MetalCycleDates.initDateRangeValidation({
+                startInput: dateDebutInput,
+                endInput: dateFinInput,
+                errorMessage: "La date de fin ne peut pas être antérieure à la date de début.",
+                onValidBlur: function () {
+                    lastFilterSignature = null;
+                    fetchFilteredData();
+                }
+            })
+            : null;
+
+        if (btnResetFilters) {
+            btnResetFilters.addEventListener('click', function () {
+                if (searchInput) searchInput.value = '';
+                if (statutSelect) statutSelect.value = '';
+                if (fournisseurSelect) fournisseurSelect.value = '';
+                if (materiauSelect) materiauSelect.value = '';
+                if (dateDebutInput) dateDebutInput.value = '';
+                if (dateFinInput) {
+                    dateFinInput.value = '';
+                    dateFinInput.removeAttribute('min');
+                }
+                if (receptionDateController) {
+                    receptionDateController.clear();
+                }
+
+                lastFilterSignature = null;
                 fetchFilteredData();
             });
         }
@@ -480,6 +739,57 @@
         }
     });
     
+    let currentMissionAllocatedQty = null;
+
+    function formatReceptionKg(val) {
+        return new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(val) + ' Kg';
+    }
+
+    function updateMissionAllocationComparison(pNet) {
+        const allocBox = document.getElementById('missionAllocationComparisonAlert');
+        const allocIcon = document.getElementById('missionAllocAlertIcon');
+        const allocText = document.getElementById('missionAllocAlertText');
+        if (!allocBox || !allocIcon || !allocText) return;
+
+        if (currentMissionAllocatedQty === null || currentMissionAllocatedQty <= 0) {
+            allocBox.style.display = 'none';
+            return;
+        }
+
+        if (pNet !== null && pNet > 0) {
+            const diff = Math.round((pNet - currentMissionAllocatedQty) * 100) / 100;
+            const pct = ((Math.abs(diff) / currentMissionAllocatedQty) * 100).toFixed(2);
+            allocBox.style.display = 'flex';
+
+            if (diff === 0) {
+                allocBox.style.background = '#DCFCE7';
+                allocBox.style.color = '#15803D';
+                allocBox.style.border = '1px solid #86EFAC';
+                allocIcon.className = 'fa-solid fa-circle-check';
+                allocText.innerHTML = `<strong>Conforme à la mission :</strong> Poids Net (${formatReceptionKg(pNet)}) = Quantité allouée (${formatReceptionKg(currentMissionAllocatedQty)}).`;
+            } else if (diff < 0) {
+                allocBox.style.background = '#FEF3C7';
+                allocBox.style.color = '#92400E';
+                allocBox.style.border = '1px solid #FCD34D';
+                allocIcon.className = 'fa-solid fa-scale-unbalanced';
+                allocText.innerHTML = `<strong>Écart vs Mission (Manque) :</strong> Attendu ${formatReceptionKg(currentMissionAllocatedQty)} | Pesé Net ${formatReceptionKg(pNet)} | Écart : <strong>-${formatReceptionKg(Math.abs(diff))}</strong> (-${pct}%).`;
+            } else {
+                allocBox.style.background = '#E0F2FE';
+                allocBox.style.color = '#0369A1';
+                allocBox.style.border = '1px solid #BAE6FD';
+                allocIcon.className = 'fa-solid fa-circle-info';
+                allocText.innerHTML = `<strong>Écart vs Mission (Surplus) :</strong> Attendu ${formatReceptionKg(currentMissionAllocatedQty)} | Pesé Net ${formatReceptionKg(pNet)} | Écart : <strong>+${formatReceptionKg(diff)}</strong> (+${pct}%).`;
+            }
+        } else {
+            allocBox.style.display = 'flex';
+            allocBox.style.background = '#EFF6FF';
+            allocBox.style.color = '#1E40AF';
+            allocBox.style.border = '1px solid #BFDBFE';
+            allocIcon.className = 'fa-solid fa-truck-ramp-box';
+            allocText.innerHTML = `<strong>Charge attendue de la mission :</strong> ${formatReceptionKg(currentMissionAllocatedQty)} — L'écart avec le poids net réel sera calculé après la saisie de la tare.`;
+        }
+    }
+
     function calculateAndCompareWeights() {
     const pFournisseur = parseFloat(document.getElementById('r_poids_fournisseur').value) || 0;
     const pEntree = parseFloat(document.getElementById('r_poids_entree').value) || 0;
@@ -504,6 +814,7 @@
             alertBox.style.border = '1px solid #FCA5A5';
             alertIcon.className = 'fa-solid fa-triangle-exclamation';
             alertText.innerHTML = `<strong>Erreur de Saisie :</strong> Le poids de sortie (${pSortie} Kg) ne peut pas être supérieur ou égal au poids d'entrée (${pEntree} Kg).`;
+            updateMissionAllocationComparison(null);
             
             // 🛑 تجميد الزر لمنع الحفظ الخاطئ
             if (btnSubmit) {
@@ -523,6 +834,7 @@
 
         const pNet = pEntree - pSortie;
         netDisplay.value = pNet.toFixed(2) + " Kg";
+        updateMissionAllocationComparison(pNet);
 
         if (pFournisseur > 0) {
             const diff = pNet - pFournisseur;
@@ -555,6 +867,7 @@
     } else {
         netDisplay.value = '---';
         alertBox.style.display = 'none';
+        updateMissionAllocationComparison(null);
 
         // 🟢 إعادة الزر للوضع الطبيعي إذا كانت الحقول لم تكتمل بعد
         if (btnSubmit) {
@@ -563,8 +876,96 @@
             btnSubmit.style.cursor = 'pointer';
         }
     }
+
+    // 🔒 إذا كنا في مرحلة المصادقة (Stage 3)، يتم تطبيق القيود وحالة الزر بناءً على القرار المختار
+    const validationSec = document.getElementById('validationSection');
+    if (validationSec && validationSec.style.display !== 'none') {
+        toggleNumeroRequirement();
+    }
 }
     
+    function clearMissionMetadata() {
+        currentMissionAllocatedQty = null;
+        const allocGroup = document.getElementById('missionAllocatedGroup');
+        const allocDisplay = document.getElementById('r_quantite_allouee_display');
+        const matSelect = document.getElementById('r_materiau_id');
+        const matHidden = document.getElementById('r_materiau_id_hidden');
+        const matHint = document.getElementById('materiauLockedHint');
+
+        if (allocGroup) allocGroup.style.display = 'none';
+        if (allocDisplay) allocDisplay.textContent = '---';
+        if (matHidden) {
+            matHidden.value = '';
+            matHidden.disabled = true;
+        }
+        if (matSelect) {
+            matSelect.disabled = false;
+            matSelect.style.backgroundColor = '#ffffff';
+        }
+        if (matHint) matHint.style.display = 'none';
+        updateMissionAllocationComparison(null);
+    }
+
+    function applyMissionMetadata(selectedMission) {
+        const multiInput = document.getElementById('r_multi_fournisseurs');
+        const chauffeurInput = document.getElementById('r_chauffeur_nom');
+        const camionInput = document.getElementById('r_camion_mat');
+        const allocGroup = document.getElementById('missionAllocatedGroup');
+        const allocDisplay = document.getElementById('r_quantite_allouee_display');
+        const matSelect = document.getElementById('r_materiau_id');
+        const matHidden = document.getElementById('r_materiau_id_hidden');
+        const matHint = document.getElementById('materiauLockedHint');
+
+        if (!selectedMission) {
+            if (multiInput) multiInput.value = '';
+            if (chauffeurInput) chauffeurInput.value = '';
+            if (camionInput) camionInput.value = '';
+            clearMissionMetadata();
+            return;
+        }
+
+        if (multiInput) multiInput.value = selectedMission.fournisseurs_text ? selectedMission.fournisseurs_text : 'Aucun fournisseur trouvé';
+        if (chauffeurInput) chauffeurInput.value = selectedMission.chauffeur ? (selectedMission.chauffeur.nom + ' ' + selectedMission.chauffeur.prenom) : '---';
+        if (camionInput) camionInput.value = selectedMission.equipement ? selectedMission.equipement.matricule : '---';
+
+        if (selectedMission.materiau_id && matSelect) {
+            matSelect.value = selectedMission.materiau_id;
+            matSelect.disabled = true;
+            matSelect.style.backgroundColor = '#f1f5f9';
+            if (matHidden) {
+                matHidden.value = selectedMission.materiau_id;
+                matHidden.disabled = false;
+            }
+            if (matHint) matHint.style.display = 'block';
+        } else {
+            if (matSelect) {
+                matSelect.disabled = false;
+                matSelect.style.backgroundColor = '#ffffff';
+            }
+            if (matHidden) {
+                matHidden.value = '';
+                matHidden.disabled = true;
+            }
+            if (matHint) matHint.style.display = 'none';
+        }
+
+        const qtyVal = selectedMission.quantite_allouee !== null && selectedMission.quantite_allouee !== undefined
+            ? parseFloat(selectedMission.quantite_allouee)
+            : null;
+        currentMissionAllocatedQty = (qtyVal !== null && !isNaN(qtyVal) && qtyVal > 0) ? qtyVal : null;
+
+        if (currentMissionAllocatedQty !== null && allocGroup && allocDisplay) {
+            allocGroup.style.display = 'flex';
+            const demRef = selectedMission.demande_numero ? `${selectedMission.demande_numero} — ` : '';
+            const matRef = selectedMission.materiau_nom ? `${selectedMission.materiau_nom} | ` : '';
+            allocDisplay.textContent = `${demRef}${matRef}${formatReceptionKg(currentMissionAllocatedQty)}`;
+        } else if (allocGroup) {
+            allocGroup.style.display = 'none';
+        }
+
+        calculateAndCompareWeights();
+    }
+
     function toggleTypeFields() {
         const type = document.getElementById('r_type').value;
         const missionGroup = document.getElementById('missionGroup');
@@ -579,6 +980,14 @@
             logisticInfoGroup.style.display = 'flex';
             document.getElementById('r_mission').required = true;
             document.getElementById('r_fournisseur').required = false;
+
+            const currentMissionId = document.getElementById('r_mission').value;
+            if (currentMissionId) {
+                const selectedMission = missionsData.find(m => m.id == currentMissionId);
+                applyMissionMetadata(selectedMission);
+            } else {
+                clearMissionMetadata();
+            }
         } else {
             missionGroup.style.display = 'none';
             multiFournisseursGroup.style.display = 'none';
@@ -588,29 +997,21 @@
             document.getElementById('r_fournisseur').required = true;
             document.getElementById('r_mission').value = '';
             document.getElementById('r_multi_fournisseurs').value = '';
+            document.getElementById('r_chauffeur_nom').value = '';
+            document.getElementById('r_camion_mat').value = '';
+            clearMissionMetadata();
         }
     }
     
     document.getElementById('r_mission').addEventListener('change', function() {
         const missionId = this.value;
-        const multiInput = document.getElementById('r_multi_fournisseurs');
-        const chauffeurInput = document.getElementById('r_chauffeur_nom');
-        const camionInput = document.getElementById('r_camion_mat');
-    
-        if(!missionId) {
-            multiInput.value = ''; chauffeurInput.value = ''; camionInput.value = ''; return;
-        }
-    
-        const selectedMission = missionsData.find(m => m.id == missionId);
-        if(selectedMission) {
-            multiInput.value = selectedMission.fournisseurs_text ? selectedMission.fournisseurs_text : 'Aucun fournisseur trouvé';
-            chauffeurInput.value = selectedMission.chauffeur ? (selectedMission.chauffeur.nom + ' ' + selectedMission.chauffeur.prenom) : '---';
-            camionInput.value = selectedMission.equipement ? selectedMission.equipement.matricule : '---';
-        }
+        const selectedMission = missionId ? missionsData.find(m => m.id == missionId) : null;
+        applyMissionMetadata(selectedMission);
     });
     
     function toggleNumeroRequirement() {
-        const decision = document.getElementById('r_statut_validation').value;
+        const decisionSelect = document.getElementById('r_statut_validation');
+        const decision = decisionSelect ? decisionSelect.value : '';
         const numeroInput = document.getElementById('r_numero');
         const numeroGroup = document.getElementById('numeroGroup');
         const zoneGroup = document.getElementById('zoneGroup');
@@ -618,46 +1019,194 @@
         const dateValGroup = document.getElementById('dateValidationGroup');
         const dateValInput = document.getElementById('r_date_validation');
         const dateValLabel = document.getElementById('lbl_date_validation_modal');
-    
+        const btnSubmit = document.getElementById('btnSubmit');
+        const validationSection = document.getElementById('validationSection');
+        const validationHeader = document.getElementById('validationHeader');
+        const validationTitle = document.getElementById('validationTitle');
+        const validationBadge = document.getElementById('validationBadge');
+        const alertMessage = document.getElementById('decisionAlertMessage');
+        const obsLabel = document.getElementById('lbl_observation');
+        const obsInput = document.getElementById('r_observation');
+
+        if (alertMessage) alertMessage.style.display = 'none';
+
         if (decision === 'Acceptée') {
             if (dateValLabel) dateValLabel.innerText = 'Date de Validation';
-            numeroGroup.style.display = 'flex';
-            zoneGroup.style.display = 'flex';
-            dateValGroup.style.display = 'flex';
+            if (numeroGroup) numeroGroup.style.display = 'flex';
+            if (zoneGroup) zoneGroup.style.display = 'flex';
+            if (dateValGroup) dateValGroup.style.display = 'flex';
 
-
-          // 🟢 جعل حقل الرقم للقراءة فقط وتجهيزه للتوليد التلقائي
-        if (numeroInput) {
-            numeroInput.required = false;
-            numeroInput.readOnly = true;
-            if (!numeroInput.value) {
-                numeroInput.placeholder = 'Généré automatiquement par le système';
+            if (numeroInput) {
+                numeroInput.required = false;
+                numeroInput.readOnly = true;
+                if (!numeroInput.value) {
+                    numeroInput.placeholder = 'Généré automatiquement par le système';
+                }
+                numeroInput.style.backgroundColor = '#f1f5f9';
+                numeroInput.style.color = '#64748b';
             }
-            numeroInput.style.backgroundColor = '#f1f5f9';
-            numeroInput.style.color = '#64748b';
-        }
 
+            if (zoneSelect) {
+                zoneSelect.required = true;
+                zoneSelect.disabled = false;
+            }
+            if (dateValInput) dateValInput.required = true;
 
-            zoneSelect.required = true;
-            zoneSelect.disabled = false;
-            dateValInput.required = true;
+            // Card styling: Emerald Green
+            if (validationSection) {
+                validationSection.style.border = '2px solid #10B981';
+                validationSection.style.backgroundColor = '#f0fdf4';
+            }
+            if (validationHeader) validationHeader.style.borderColor = '#bbf7d0';
+            if (validationTitle) validationTitle.style.color = '#15803d';
+            if (validationBadge) {
+                validationBadge.style.backgroundColor = '#dcfce7';
+                validationBadge.style.color = '#15803d';
+                validationBadge.innerHTML = '<i class="fa-solid fa-circle-check"></i> Acceptation Définitive';
+            }
+
+            resetObservationStyle();
+
+            // Submit button: Active Emerald Green
+            if (btnSubmit) {
+                btnSubmit.disabled = false;
+                btnSubmit.style.opacity = '1';
+                btnSubmit.style.cursor = 'pointer';
+                btnSubmit.style.backgroundColor = '#059669';
+                btnSubmit.style.borderColor = '#059669';
+                btnSubmit.style.color = '#ffffff';
+                btnSubmit.innerHTML = '<i class="fa-solid fa-circle-check"></i> Accepter et Clôturer';
+                btnSubmit.title = '';
+            }
         } else if (decision === 'Refusée') {
-        if (dateValLabel) dateValLabel.innerText = 'Date de Refus';
-        numeroGroup.style.display = 'none';
-        zoneGroup.style.display = 'none';
-        dateValGroup.style.display = 'flex';
-        if (numeroInput) {
-            numeroInput.required = false;
-            numeroInput.value = '';
-        }
-        zoneSelect.required = false;
-        zoneSelect.value = '';
-        dateValInput.required = true;
+            if (dateValLabel) dateValLabel.innerText = 'Date de Refus';
+            if (numeroGroup) numeroGroup.style.display = 'none';
+            if (zoneGroup) zoneGroup.style.display = 'none';
+            if (dateValGroup) dateValGroup.style.display = 'flex';
+
+            if (numeroInput) {
+                numeroInput.required = false;
+                numeroInput.value = '';
+            }
+            if (zoneSelect) {
+                zoneSelect.required = false;
+                zoneSelect.value = '';
+            }
+            if (dateValInput) dateValInput.required = true;
+
+            // Card styling: Danger Red
+            if (validationSection) {
+                validationSection.style.border = '2px solid #ef4444';
+                validationSection.style.backgroundColor = '#fef2f2';
+            }
+            if (validationHeader) validationHeader.style.borderColor = '#fecaca';
+            if (validationTitle) validationTitle.style.color = '#b91c1c';
+            if (validationBadge) {
+                validationBadge.style.backgroundColor = '#fee2e2';
+                validationBadge.style.color = '#b91c1c';
+                validationBadge.innerHTML = '<i class="fa-solid fa-ban"></i> Refus Définitif';
+            }
+
+            // Highlight Observation field as required/recommended for refusal reason
+            if (obsLabel) {
+                obsLabel.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Observation (Motif du refus obligatoire) *';
+                obsLabel.style.color = '#b91c1c';
+                obsLabel.style.fontWeight = '700';
+            }
+            if (obsInput) {
+                obsInput.style.borderColor = '#f87171';
+                obsInput.style.backgroundColor = '#fff1f2';
+                obsInput.placeholder = 'Veuillez obligatoirement préciser le motif du refus (ex: non-conformité matière, écart poids excessif, etc.)...';
+            }
+
+            // Submit button: Active Danger Red
+            if (btnSubmit) {
+                btnSubmit.disabled = false;
+                btnSubmit.style.opacity = '1';
+                btnSubmit.style.cursor = 'pointer';
+                btnSubmit.style.backgroundColor = '#dc2626';
+                btnSubmit.style.borderColor = '#dc2626';
+                btnSubmit.style.color = '#ffffff';
+                btnSubmit.innerHTML = '<i class="fa-solid fa-ban"></i> Refuser Définitivement';
+                btnSubmit.title = '';
+            }
         } else {
-            numeroGroup.style.display = 'none';
-            zoneGroup.style.display = 'none';
-            dateValGroup.style.display = 'none';
+            // Initial Empty State
+            if (numeroGroup) numeroGroup.style.display = 'none';
+            if (zoneGroup) zoneGroup.style.display = 'none';
+            if (dateValGroup) dateValGroup.style.display = 'none';
+
+            if (zoneSelect) {
+                zoneSelect.required = false;
+                zoneSelect.value = '';
+            }
+
+            // Card styling: Distinct Blue Irreversible
+            if (validationSection) {
+                validationSection.style.border = '2px solid #3b82f6';
+                validationSection.style.backgroundColor = '#f0f7ff';
+            }
+            if (validationHeader) validationHeader.style.borderColor = '#bfdbfe';
+            if (validationTitle) validationTitle.style.color = '#1e40af';
+            if (validationBadge) {
+                validationBadge.style.backgroundColor = '#dbeafe';
+                validationBadge.style.color = '#1e40af';
+                validationBadge.innerHTML = '<i class="fa-solid fa-lock"></i> Décision Irréversible';
+            }
+
+            resetObservationStyle();
+
+            // Submit button: Visually Muted / Disabled
+            if (btnSubmit) {
+                btnSubmit.disabled = true;
+                btnSubmit.style.opacity = '0.5';
+                btnSubmit.style.cursor = 'not-allowed';
+                btnSubmit.style.backgroundColor = '#94a3b8';
+                btnSubmit.style.borderColor = '#94a3b8';
+                btnSubmit.style.color = '#ffffff';
+                btnSubmit.innerHTML = 'Choisir une décision pour valider';
+                btnSubmit.title = 'Veuillez sélectionner une décision finale (Acceptée ou Refusée) avant de clôturer la réception.';
+            }
         }
+    }
+
+    function showDecisionAlert(msg) {
+        const alertBox = document.getElementById('decisionAlertMessage');
+        const alertText = document.getElementById('decisionAlertText');
+        if (alertBox && alertText) {
+            alertText.innerText = msg;
+            alertBox.style.display = 'flex';
+            alertBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } else {
+            alert(msg);
+        }
+    }
+
+    function resetObservationStyle() {
+        const obsLabel = document.getElementById('lbl_observation');
+        const obsInput = document.getElementById('r_observation');
+        if (obsLabel) {
+            obsLabel.innerHTML = 'Observation';
+            obsLabel.style.color = '#0f172a';
+            obsLabel.style.fontWeight = '600';
+        }
+        if (obsInput) {
+            obsInput.style.borderColor = '#cbd5e1';
+            obsInput.style.backgroundColor = '#ffffff';
+            obsInput.placeholder = 'Remarques complémentaires...';
+        }
+    }
+
+    function resetButtonDefault(btn, text) {
+        if (!btn) return;
+        btn.disabled = false;
+        btn.style.opacity = '1';
+        btn.style.cursor = 'pointer';
+        btn.style.backgroundColor = '';
+        btn.style.borderColor = '';
+        btn.style.color = '';
+        btn.innerText = text;
+        btn.title = '';
     }
 
     // دالة مساعدة لإخفاء خانة عرض التاريخ المخصص
@@ -668,7 +1217,13 @@
         }
     }
     
+    function hidePrintButton() {
+        const btnPrint = document.getElementById('btnPrintPdf');
+        if (btnPrint) btnPrint.style.display = 'none';
+    }
+
     function openStage1Modal() {
+        hidePrintButton();
         document.getElementById('modalTitle').innerText = "Nouveau Pesage Brut (Entrée Camion)";
         document.getElementById('receptionForm').action = "{{ route('reception.store') }}";
         document.getElementById('formMethod').value = "POST";
@@ -678,8 +1233,10 @@
         document.getElementById('displayZoneGroup').style.display = 'none';
         hideDisplayDateGroup();
         
-        document.getElementById('btnSubmit').style.display = 'block';
-        document.getElementById('btnSubmit').innerText = "Enregistrer l'entrée";
+        const btnSubmit = document.getElementById('btnSubmit');
+        btnSubmit.style.display = 'block';
+        resetButtonDefault(btnSubmit, "Enregistrer l'entrée");
+        resetObservationStyle();
         
         document.getElementById('receptionForm').reset();
         resetMissionSelectOptions();
@@ -690,7 +1247,10 @@
         document.getElementById('r_zone').required = false;
 
         const numeroInput = document.getElementById('r_numero');
-    if (numeroInput) numeroInput.required = false;
+        if (numeroInput) {
+            numeroInput.required = false;
+            numeroInput.setAttribute('name', 'numero');
+        }
     
         const d = new Date();
         const formattedDate = d.getFullYear() + '-' + ('0' + (d.getMonth()+1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ':' + ('0' + d.getSeconds()).slice(-2);
@@ -701,6 +1261,7 @@
     }
 
     function openEditModal(data) {
+        hidePrintButton();
         document.getElementById('modalTitle').innerText = "Modifier la réception";
         document.getElementById('receptionForm').action = "/receptions/" + data.id;
         document.getElementById('formMethod').value = "PUT";
@@ -710,8 +1271,10 @@
         document.getElementById('displayZoneGroup').style.display = 'none';
         hideDisplayDateGroup();
 
-        document.getElementById('btnSubmit').style.display = 'block';
-        document.getElementById('btnSubmit').innerText = "Mettre à jour";
+        const btnSubmit = document.getElementById('btnSubmit');
+        btnSubmit.style.display = 'block';
+        resetButtonDefault(btnSubmit, "Mettre à jour");
+        resetObservationStyle();
 
         enableAllInputs();
         fillBasicData(data);
@@ -721,7 +1284,6 @@
             tareInput.value = '';
             tareInput.readOnly = true;
             tareInput.style.backgroundColor = '#f1f5f9';
-            // tareInput.placeholder = "En attente de la pesée Tare...";
         } else {
             tareInput.readOnly = false;
             tareInput.style.backgroundColor = '#ffffff';
@@ -732,6 +1294,7 @@
     }
     
     function openStage2Modal(r) {
+        hidePrintButton();
         document.getElementById('modalTitle').innerText = "Pesage Tare (Sortie Camion)";
         document.getElementById('receptionForm').action = "/receptions/" + r.id + "/tare";
         document.getElementById('formMethod').value = "PUT";
@@ -741,18 +1304,21 @@
         document.getElementById('displayZoneGroup').style.display = 'none';
         hideDisplayDateGroup();
 
-        document.getElementById('btnSubmit').style.display = 'block';
-        document.getElementById('btnSubmit').innerText = "Valider la Tare";
+        const btnSubmit = document.getElementById('btnSubmit');
+        btnSubmit.style.display = 'block';
+        resetButtonDefault(btnSubmit, "Valider la Tare");
+        resetObservationStyle();
     
         enableAllInputs();
         fillBasicData(r);
         disableStage1Inputs();
-    
 
-    const numeroInput = document.getElementById('r_numero');
-    if (numeroInput) numeroInput.required = false;
+        const numeroInput = document.getElementById('r_numero');
+        if (numeroInput) {
+            numeroInput.required = false;
+            numeroInput.setAttribute('name', 'numero');
+        }
 
-    
         document.getElementById('r_poids_sortie').readOnly = false;
         document.getElementById('r_poids_sortie').required = true;
         document.getElementById('r_poids_sortie').focus();
@@ -762,6 +1328,7 @@
     }
     
     function openStage3Modal(r) {
+        hidePrintButton();
         document.getElementById('modalTitle').innerText = "Validation de la Réception";
         document.getElementById('receptionForm').action = "/receptions/" + r.id + "/validate";
         document.getElementById('formMethod').value = "PUT";
@@ -771,16 +1338,22 @@
         hideDisplayDateGroup();
 
         document.getElementById('btnSubmit').style.display = 'block';
-        document.getElementById('btnSubmit').innerText = "Clôturer la Réception";
+        resetObservationStyle();
 
         enableAllInputs();
         fillBasicData(r);
         disableStage1Inputs();
         
         const numeroInput = document.getElementById('r_numero');
-    if (numeroInput) {
-        numeroInput.value = r.numero_official || r.numero || '';
-    }
+        if (numeroInput) {
+            numeroInput.value = r.numero_official || r.numero || '';
+            // Champ en aperçu lecture seule : ne pas soumettre un numéro prévisualisé périmé afin que NumberingService génère un N° unique
+            if (r.numero) {
+                numeroInput.setAttribute('name', 'numero');
+            } else {
+                numeroInput.removeAttribute('name');
+            }
+        }
 
         document.getElementById('r_zone').disabled = false;
         document.getElementById('r_statut_validation').disabled = false;
@@ -796,8 +1369,8 @@
         dateValInput.style.pointerEvents = 'none';
         dateValInput.style.backgroundColor = '#f1f5f9';
 
-        toggleNumeroRequirement();
         calculateAndCompareWeights();
+        toggleNumeroRequirement();
 
         document.getElementById('receptionModal').style.display = 'flex';
     }
@@ -847,6 +1420,17 @@
             displayDateValGroup.style.display = 'none';
         }
 
+        // 3. Bouton Imprimer Bon de Réception (Acceptée uniquement)
+        const btnPrint = document.getElementById('btnPrintPdf');
+        if (btnPrint) {
+            if (r.statut === 'Acceptée') {
+                btnPrint.href = `/receptions/${r.id}/pdf`;
+                btnPrint.style.display = 'inline-flex';
+            } else {
+                btnPrint.style.display = 'none';
+            }
+        }
+
         calculateAndCompareWeights();
     } catch (error) {
         console.error("Erreur dans openViewModal:", error);
@@ -873,12 +1457,11 @@
                 }
     
                 missionSelect.value = missionId;
-                document.getElementById('r_multi_fournisseurs').value = selectedMission.fournisseurs_text || '---';
-                document.getElementById('r_chauffeur_nom').value = selectedMission.chauffeur ? (selectedMission.chauffeur.nom + ' ' + selectedMission.chauffeur.prenom) : '---';
-                document.getElementById('r_camion_mat').value = selectedMission.equipement ? selectedMission.equipement.matricule : '---';
+                applyMissionMetadata(selectedMission);
             }
         } else {
             missionSelect.value = '';
+            clearMissionMetadata();
         }
     
         if(r.type_reception === 'Réception Directe') {
@@ -901,6 +1484,14 @@
         document.getElementById('r_mission').disabled = false;
         document.getElementById('r_fournisseur').disabled = false;
         document.getElementById('r_materiau_id').disabled = false;
+        document.getElementById('r_materiau_id').style.backgroundColor = '#ffffff';
+        const matHidden = document.getElementById('r_materiau_id_hidden');
+        if (matHidden) {
+            matHidden.disabled = true;
+            matHidden.value = '';
+        }
+        const matHint = document.getElementById('materiauLockedHint');
+        if (matHint) matHint.style.display = 'none';
         document.getElementById('r_prix_unitaire').readOnly = false;
         document.getElementById('r_poids_fournisseur').readOnly = false;
         document.getElementById('r_poids_entree').readOnly = false;
@@ -908,6 +1499,8 @@
         document.getElementById('r_observation').readOnly = false;
         document.getElementById('r_zone').disabled = false;
         
+        const numeroInput = document.getElementById('r_numero');
+        if (numeroInput) numeroInput.disabled = false;
         const dateValInput = document.getElementById('r_date_validation');
         if (dateValInput) {
             dateValInput.readOnly = true;
@@ -941,6 +1534,11 @@
     }
 
     function closeModal() { 
+        const btnPrint = document.getElementById('btnPrintPdf');
+        if (btnPrint) btnPrint.style.display = 'none';
+        resetObservationStyle();
+        const decisionAlert = document.getElementById('decisionAlertMessage');
+        if (decisionAlert) decisionAlert.style.display = 'none';
         document.getElementById('receptionModal').style.display = 'none'; 
     }
 </script>

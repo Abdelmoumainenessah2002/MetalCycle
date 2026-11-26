@@ -2,7 +2,6 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\LoginController;
-use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Referentiels\EquipementController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Referentiels\UserController;
@@ -27,21 +26,11 @@ Route::get('/login', [LoginController::class, 'index'])
 Route::post('/login', [LoginController::class, 'login'])
     ->name('login.submit');
 
-
-// Route::get('/register', [RegisterController::class, 'index']);
-// Route::post('/register', [RegisterController::class, 'store']);
-
-
 Route::get('/dashboard', [DashboardController::class, 'index'])
     ->middleware(['check.login', 'no.cache'])
     ->name('dashboard');
 
-    // Route::get('/logout', [LoginController::class, 'logout'])
-    // ->name('logout');
-
-    Route::match(['get', 'post'], '/logout', [LoginController::class, 'logout'])->name('logout');
-// Route::resource('users', UserController::class)
-//     ->middleware(['check.login', 'no.cache']);
+Route::match(['get', 'post'], '/logout', [LoginController::class, 'logout'])->name('logout');
 
 
     Route::prefix('referentiels')->name('referentiels.')->group(function () {
@@ -221,6 +210,11 @@ Route::delete('/collecte/missions/{id}', [MissionCollecteController::class, 'des
 Route::patch('/collecte/missions/{id}/annuler', [MissionCollecteController::class, 'annuler'])
 ->name('collecte.missions.annuler')
 ->middleware(['check.login', 'check_perm:cancel']);
+
+// 8. طباعة أمر المهمة (Ordre de Mission PDF)
+Route::get('/collecte/missions/{id}/pdf', [MissionCollecteController::class, 'printPdf'])
+    ->name('collecte.missions.pdf')
+    ->middleware(['check.login', 'check_perm:view']);
     
 
     Route::middleware(['check.login', 'no.cache'])->group(function () {
@@ -228,6 +222,11 @@ Route::patch('/collecte/missions/{id}/annuler', [MissionCollecteController::clas
         // 1. Display Index
         Route::get('/receptions', [ReceptionController::class, 'index'])
             ->name('reception.index')
+            ->middleware('check_perm:view');
+
+        // Export PDF global filtré des réceptions
+        Route::get('/receptions/export/pdf', [ReceptionController::class, 'exportPdf'])
+            ->name('receptions.export.pdf')
             ->middleware('check_perm:view');
             
         // 2. Stage 1: Store Pesage Brut
@@ -254,6 +253,11 @@ Route::patch('/collecte/missions/{id}/annuler', [MissionCollecteController::clas
     Route::put('/receptions/{id}', [ReceptionController::class, 'update'])
     ->name('reception.update')
     ->middleware('check_perm:edit');
+
+        // 6. Print PDF "Bon de Réception" (Acceptée uniquement) 👈
+        Route::get('/receptions/{id}/pdf', [ReceptionController::class, 'printPdf'])
+            ->name('receptions.pdf')
+            ->middleware('check_perm:view');
             
     });
 
@@ -272,6 +276,6 @@ Route::patch('/collecte/missions/{id}/annuler', [MissionCollecteController::clas
 
     // 🔴 مسار تصدير الـ PDF لكل الأنواع
     Route::get('/etats/pdf/{type}', [EtatController::class, 'exportPdf'])
-        ->middleware('check_perm:view')
+        ->middleware('check_perm:exporter')
         ->name('etats.pdf');
 });

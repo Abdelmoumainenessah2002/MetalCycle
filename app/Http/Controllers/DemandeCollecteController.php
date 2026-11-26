@@ -16,7 +16,7 @@ class DemandeCollecteController extends Controller
 {
     $screen = self::SCREEN_CODE;
     
-    $query = DemandeCollecte::with(['fournisseur', 'materiau'])->orderBy('created_at', 'desc');
+    $query = DemandeCollecte::with(['fournisseur', 'materiau', 'missions'])->orderBy('created_at', 'desc');
 
     // الفلترة حسب الحالة
     if ($request->filled('status') && $request->status !== 'ALL') {
@@ -51,7 +51,7 @@ class DemandeCollecteController extends Controller
 
     $nextNumero = NumberingService::preview('compteur_demande');
 
-    return view('collecte.demandes', compact('demandes', 'fournisseurs', 'materiaux', 'screen'));
+    return view('collecte.demandes', compact('demandes', 'fournisseurs', 'materiaux', 'screen', 'nextNumero'));
 }
 
     public function store(Request $request)

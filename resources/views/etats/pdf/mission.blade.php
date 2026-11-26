@@ -1,94 +1,437 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-    <meta charset="utf-8">
-    <title>État des Missions de Collecte</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
+    <title>État Récapitulatif des Missions de Collecte</title>
     <style>
-        @page { size: A4 portrait; margin: 15mm 12mm; }
-        body { font-family: 'Helvetica', 'Arial', sans-serif; font-size: 11px; color: #000; line-height: 1.4; }
-        .header-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; border-bottom: 3px solid #C1121F; padding-bottom: 10px; }
-        .header-table td { border: none; padding: 0; vertical-align: middle; }
-        .title { font-size: 20px; font-weight: bold; color: #000; margin: 0; text-transform: uppercase; }
-        .subtitle { font-size: 11px; color: #C1121F; font-weight: bold; margin-top: 4px; }
-        .meta-info { text-align: right; font-size: 10.5px; color: #333; }
-        table.data-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-        table.data-table th { background-color: #111827; color: #fff; font-weight: bold; font-size: 10px; text-transform: uppercase; border: 1px solid #111827; padding: 8px; text-align: left; }
-        table.data-table td { border: 1px solid #e5e7eb; padding: 7px 8px; font-size: 10.5px; vertical-align: middle; }
-        table.data-table tr:nth-child(even) { background-color: #f9fafb; }
-        table.data-table tr { page-break-inside: avoid; }
-        .badge { display: inline-block; padding: 3px 7px; border-radius: 10px; font-size: 9.5px; font-weight: bold; text-align: center; }
-        .badge-validee { background-color: #dcfce7; color: #15803d; }
-        .badge-attente { background-color: #fef3c7; color: #92400e; }
-        .badge-annulee { background-color: #fee2e2; color: #991b1b; }
-        .badge-default { background-color: #f3f4f6; color: #374151; }
-        tfoot tr td { background-color: #fef2f2; border-top: 2px solid #C1121F !important; font-weight: bold; }
+        @page {
+            size: A4 landscape;
+            margin: 10mm 12mm 14mm 12mm;
+        }
+
+        body {
+            font-family: 'Helvetica', 'Arial', sans-serif;
+            font-size: 8.5px;
+            color: #0f172a;
+            line-height: 1.3;
+            background-color: #ffffff;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* 🏛️ En-tête officiel MetalCycle */
+        .header-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 10px;
+            border-bottom: 2.5px solid #C1121F;
+            padding-bottom: 6px;
+        }
+
+        .header-table td {
+            border: none;
+            padding: 0;
+            vertical-align: middle;
+        }
+
+        .company-name {
+            font-size: 20px;
+            font-weight: 800;
+            color: #0B1120;
+            margin: 0;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .company-name span {
+            color: #C1121F;
+        }
+
+        .company-sub {
+            font-size: 8.5px;
+            color: #C1121F;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            margin-top: 1px;
+        }
+
+        .company-address {
+            font-size: 8px;
+            color: #64748b;
+            margin-top: 2px;
+        }
+
+        .doc-meta {
+            text-align: right;
+        }
+
+        .doc-title {
+            font-size: 15px;
+            font-weight: 800;
+            color: #0B1120;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 2px;
+        }
+
+        .doc-subtitle {
+            font-size: 8.5px;
+            color: #475569;
+            font-weight: 500;
+        }
+
+        /* 🔍 Barre des Filtres Appliqués */
+        .filters-bar {
+            width: 100%;
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-left: 3px solid #C1121F;
+            padding: 5px 10px;
+            margin-bottom: 10px;
+            font-size: 8.5px;
+            color: #334155;
+            box-sizing: border-box;
+        }
+
+        .filters-title {
+            font-weight: 700;
+            color: #0B1120;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            margin-right: 6px;
+        }
+
+        .filter-item {
+            margin-right: 8px;
+            display: inline-block;
+        }
+
+        .filter-item strong {
+            color: #0f172a;
+        }
+
+        .filter-sep {
+            color: #cbd5e1;
+            margin-right: 8px;
+        }
+
+        /* 📊 Tableau de données */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 12px;
+        }
+
+        .data-table thead {
+            display: table-header-group;
+        }
+
+        .data-table tr {
+            page-break-inside: avoid;
+        }
+
+        .data-table th {
+            background-color: #0B1120;
+            color: #ffffff;
+            font-size: 8px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            padding: 6px 6px;
+            border: 1px solid #0B1120;
+            text-align: left;
+        }
+
+        .data-table td {
+            border: 1px solid #e2e8f0;
+            padding: 5px 6px;
+            font-size: 8.5px;
+            vertical-align: middle;
+            color: #1e293b;
+        }
+
+        .data-table tbody tr:nth-child(even) {
+            background-color: #f8fafc;
+        }
+
         .text-right { text-align: right; }
         .text-center { text-align: center; }
-        .font-bold { font-weight: bold; }
-        .text-primary { color: #C1121F; }
-        .footer { position: fixed; bottom: -10mm; left: 0; right: 0; font-size: 9px; color: #6b7280; text-align: center; border-top: 1px solid #e5e7eb; padding-top: 5px; }
+        .font-bold { font-weight: 700; }
+
+        /* 🏷️ Badges de Statut */
+        .badge {
+            display: inline-block;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 7.5px;
+            font-weight: 700;
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 0.2px;
+            white-space: nowrap;
+        }
+
+        .badge-success { background-color: #DCFCE7; color: #15803D; border: 0.5px solid #86EFAC; }
+        .badge-warning { background-color: #FEF3C7; color: #92400E; border: 0.5px solid #FCD34D; }
+
+        /* 📦 Carte Récapitulative Totaux */
+        .summary-card-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 6px;
+            margin-bottom: 12px;
+            page-break-inside: avoid;
+        }
+
+        .summary-card-table td {
+            width: 25%;
+            border: 1px solid #cbd5e1;
+            padding: 8px 10px;
+            vertical-align: top;
+            background-color: #ffffff;
+        }
+
+        .summary-metric-label {
+            font-size: 7.5px;
+            font-weight: 700;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            margin-bottom: 4px;
+        }
+
+        .summary-metric-value {
+            font-size: 13px;
+            font-weight: 800;
+            color: #0B1120;
+            line-height: 1.1;
+        }
+
+        .summary-metric-sub {
+            font-size: 7.5px;
+            color: #475569;
+            margin-top: 3px;
+            font-weight: 500;
+        }
+
+        .highlight-green { color: #15803D !important; }
+        .highlight-blue  { color: #0284c7 !important; }
+
+        /* ✍️ Signatures */
+        .signatures-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 8px;
+            page-break-inside: avoid;
+        }
+
+        .signatures-table td {
+            width: 33.33%;
+            border: 1px solid #e2e8f0;
+            padding: 6px 10px;
+            vertical-align: top;
+            background-color: #f8fafc;
+            height: 48px;
+        }
+
+        .sign-title {
+            font-size: 8px;
+            font-weight: 700;
+            color: #0B1120;
+            text-transform: uppercase;
+            border-bottom: 1px dashed #cbd5e1;
+            padding-bottom: 3px;
+            margin-bottom: 4px;
+        }
+
+        .sign-placeholder {
+            font-size: 7.5px;
+            color: #94a3b8;
+            font-style: italic;
+            text-align: center;
+            margin-top: 22px;
+        }
+
+        /* 📄 Pied de page fixe */
+        .footer {
+            position: fixed;
+            bottom: -8mm;
+            left: 0;
+            right: 0;
+            font-size: 7.5px;
+            color: #64748b;
+            text-align: center;
+            border-top: 1px solid #e2e8f0;
+            padding-top: 3px;
+        }
     </style>
 </head>
 <body>
 
+    <!-- 🏛️ En-tête officiel MetalCycle -->
     <table class="header-table">
         <tr>
-            <td>
-                <h1 class="title">État des Missions</h1>
-                <div class="subtitle">Rapport des missions de collecte</div>
+            <td style="width: 50%;">
+                <h1 class="company-name">Metal<span>Cycle</span></h1>
+                <div class="company-sub">Recyclage & Valorisation Métallique</div>
+                <div class="company-address">Direction de la Logistique & Flotte | Zone Industrielle Oued Smar, Alger</div>
             </td>
-            <td class="meta-info">
-                <strong>Période:</strong> {{ \Carbon\Carbon::parse($dateDebut)->format('d/m/Y') }} au {{ \Carbon\Carbon::parse($dateFin)->format('d/m/Y') }}<br>
-                <strong>Édité le:</strong> {{ date('d/m/Y H:i') }}
+            <td class="doc-meta" style="width: 50%;">
+                <div class="doc-title">ÉTAT RÉCAPITULATIF DES MISSIONS DE COLLECTE</div>
+                <div class="doc-subtitle">
+                    Document officiel édité le <strong>{{ \Carbon\Carbon::now()->format('d/m/Y à H:i:s') }}</strong>
+                </div>
             </td>
         </tr>
     </table>
 
+    <!-- 🔍 Barre des Filtres Appliqués -->
+    <div class="filters-bar">
+        <span class="filters-title">Filtres Appliqués :</span>
+        @if(count($appliedFilters) > 0)
+            @foreach($appliedFilters as $label => $val)
+                <span class="filter-item"><strong>{{ $label }} :</strong> {{ $val }}</span>
+                @if(!$loop->last) <span class="filter-sep">|</span> @endif
+            @endforeach
+        @else
+            <span class="filter-item"><em>Toutes les missions terminées (historique complet)</em></span>
+        @endif
+    </div>
+
+    <!-- 📊 Tableau de données -->
     <table class="data-table">
         <thead>
             <tr>
-                <th style="width: 15%;">N° Mission</th>
-                <th style="width: 20%;">N° Demande</th>
-                <th style="width: 25%;">Fournisseur</th>
-                <th style="width: 15%; text-align: center;">Chauffeur</th>
-                <th style="width: 13%; text-align: center;">Statut</th>
-                <th style="width: 12%; text-align: center;">Date</th>
+                <th style="width: 9%;">N° Mission</th>
+                <th style="width: 13%;">Dates (Départ / Retour)</th>
+                <th style="width: 14%;">Chauffeur & Véhicule</th>
+                <th style="width: 19%;">Fournisseurs Collectés</th>
+                <th style="width: 14%;">Matières & Demandes</th>
+                <th style="width: 10%; text-align: right;">Qté Estimée (Kg)</th>
+                <th style="width: 13%; text-align: right;">Réf. Réception & Poids Net</th>
+                <th style="width: 8%; text-align: center;">Statut</th>
             </tr>
         </thead>
         <tbody>
             @forelse($data as $row)
                 @php
-                    $demande = $row->demandes->first(); // 🟢 جلب طلب الجمع المرتبط بالمهمة
+                    $poidsNetAccepte = $row->poids_net_accepte;
+                    $primaryReception = $row->primary_reception;
+                    $isAcceptee = $primaryReception && (strcasecmp(trim((string)$primaryReception->statut), 'Acceptée') === 0 || strcasecmp(trim((string)$primaryReception->statut), 'Acceptee') === 0);
+
+                    $fournisseursNoms = $row->demandes->map(fn($d) => $d->fournisseur?->nom_fournisseur)->filter()->unique()->values();
+                    $matieresNoms = $row->demandes->map(fn($d) => $d->materiau?->nom)->filter()->unique()->values();
+                    $qteEstimee = $row->demandes->sum('quantite_estimee');
+                    $dateDepart = $row->date_depart ? \Carbon\Carbon::parse($row->date_depart) : null;
+                    $dateRetour = $row->date_retour ? \Carbon\Carbon::parse($row->date_retour) : null;
                 @endphp
                 <tr>
-                    <td class="font-bold text-primary">{{ $row->numero ?? $row->code ?? 'N/A' }}</td>
-                    <td>{{ $demande->numero ?? '-' }}</td>
-                    <td><strong>{{ $demande->fournisseur->nom_fournisseur ?? '-' }}</strong></td>
-                    <td class="text-center">{{ $row->chauffeur->nom ?? $row->chauffeur ?? '-' }}</td>
-                    <td class="text-center">
-                        <span class="badge {{ $row->statut == 'Terminée' ? 'badge-validee' : ($row->statut == 'En cours' ? 'badge-attente' : 'badge-default') }}">
-                            {{ $row->statut }}
-                        </span>
+                    <td class="font-bold" style="white-space: nowrap; color: #0284c7;">
+                        {{ $row->numero ?? ('MIS-'.str_pad($row->id, 5, '0', STR_PAD_LEFT)) }}
                     </td>
-                    <td class="text-center">{{ \Carbon\Carbon::parse($row->created_at)->format('d/m/Y') }}</td>
+                    <td style="white-space: nowrap; font-size: 8px;">
+                        <div><strong>Dép:</strong> {{ $dateDepart ? $dateDepart->format('d/m/Y H:i') : '---' }}</div>
+                        <div><strong>Ret:</strong> {{ $dateRetour ? $dateRetour->format('d/m/Y H:i') : '---' }}</div>
+                    </td>
+                    <td>
+                        <strong style="color: #0f172a;">{{ $row->chauffeur ? ($row->chauffeur->nom . ' ' . $row->chauffeur->prenom) : '---' }}</strong>
+                        <div style="font-size: 7.5px; color: #64748b;">
+                            {{ $row->equipement ? ($row->equipement->immatriculation . ' - ' . $row->equipement->nom) : '---' }}
+                        </div>
+                    </td>
+                    <td>
+                        {{ $fournisseursNoms->count() > 0 ? $fournisseursNoms->implode(', ') : '---' }}
+                    </td>
+                    <td>
+                        <strong>{{ $matieresNoms->count() > 0 ? $matieresNoms->implode(', ') : '---' }}</strong>
+                        <div style="font-size: 7.5px; color: #64748b;">{{ $row->demandes->count() }} demande(s) liée(s)</div>
+                    </td>
+                    <td class="text-right font-bold" style="white-space: nowrap; color: #475569;">
+                        {{ number_format($qteEstimee, 2, ',', ' ') }}
+                    </td>
+                    <td class="text-right" style="white-space: nowrap;">
+                        @if($primaryReception && $poidsNetAccepte > 0)
+                            <strong style="color: #15803D;">{{ number_format($poidsNetAccepte, 2, ',', ' ') }} Kg</strong>
+                            <div style="font-size: 7.5px; color: #0284c7;">{{ $primaryReception->numero ?? ('REC-'.$primaryReception->id) }}</div>
+                        @else
+                            <span style="color: #94a3b8; font-style: italic;">---</span>
+                        @endif
+                    </td>
+                    <td class="text-center">
+                        <span class="badge badge-success">Terminée</span>
+                    </td>
                 </tr>
             @empty
                 <tr>
-                    <td colspan="6" class="text-center" style="padding: 20px; color: #9ca3af;">Aucune mission trouvée pour cette période.</td>
+                    <td colspan="8" class="text-center" style="padding: 25px; color: #94a3b8; font-style: italic;">
+                        Aucune mission de collecte terminée ne correspond aux critères de recherche sélectionnés.
+                    </td>
                 </tr>
             @endforelse
         </tbody>
-        @if($data->count() > 0)
-        <tfoot>
-            <tr>
-                <td colspan="4" class="text-right font-bold">Total Missions :</td>
-                <td class="text-center font-bold text-primary">{{ $data->count() }}</td>
-                <td></td>
-            </tr>
-        </tfoot>
-        @endif
     </table>
 
-    <div class="footer">Système de Gestion des Collectes — Généré automatiquement</div>
+    <!-- 📦 Carte Récapitulative Totaux -->
+    <table class="summary-card-table">
+        <tr>
+            <!-- 1. Total Missions -->
+            <td>
+                <div class="summary-metric-label">Missions Terminées</div>
+                <div class="summary-metric-value highlight-blue">{{ $kpis['total_count'] }}</div>
+                <div class="summary-metric-sub">Tournées clôturées avec succès</div>
+            </td>
+
+            <!-- 2. Demandes Réalisées -->
+            <td>
+                <div class="summary-metric-label">Demandes Réalisées</div>
+                <div class="summary-metric-value">{{ $kpis['total_demandes'] }}</div>
+                <div class="summary-metric-sub">Points de collecte enlevés</div>
+            </td>
+
+            <!-- 3. Tonnage Réceptionné Usine (Synchronisé à 100%) -->
+            <td style="background-color: #f0fdf4;">
+                <div class="summary-metric-label">Poids Net Pesé Usine</div>
+                <div class="summary-metric-value highlight-green">
+                    {{ number_format($kpis['total_poids_net'], 2, ',', ' ') }} <span style="font-size: 8px;">Kg</span>
+                </div>
+                <div class="summary-metric-sub">{{ number_format($kpis['total_poids_net'] / 1000, 2, ',', ' ') }} Tonnes réceptionnées</div>
+            </td>
+
+            <!-- 4. Flotte Mobilisée -->
+            <td style="background-color: #f8fafc;">
+                <div class="summary-metric-label">Ressources Opérationnelles</div>
+                <div style="font-size: 8.5px; line-height: 1.4; color: #1e293b;">
+                    <strong>● Chauffeurs mobilisés :</strong> {{ $kpis['unique_chauffeurs'] }}<br>
+                    <strong>● Camions engagés :</strong> {{ $kpis['unique_camions'] }}<br>
+                    <strong>● Volume moyen/mission :</strong> {{ $kpis['total_count'] > 0 ? number_format($kpis['total_poids_net'] / $kpis['total_count'], 1, ',', ' ') : 0 }} Kg
+                </div>
+            </td>
+        </tr>
+    </table>
+
+    <!-- ✍️ Signatures officielles -->
+    <table class="signatures-table">
+        <tr>
+            <td>
+                <div class="sign-title">Responsable Flotte & Transport</div>
+                <div class="sign-placeholder">Visa & Cachet</div>
+            </td>
+            <td>
+                <div class="sign-title">Chef de Bascule / Pesage Usine</div>
+                <div class="sign-placeholder">Visa & Cachet</div>
+            </td>
+            <td>
+                <div class="sign-title">Direction des Opérations / Clôture</div>
+                <div class="sign-placeholder">Signature & Validation</div>
+            </td>
+        </tr>
+    </table>
+
+    <!-- 📄 Pied de page officiel -->
+    <div class="footer">
+        MetalCycle ERP — Système Intégré de Collecte & Recyclage Métallique | Document édité automatiquement le {{ date('d/m/Y à H:i') }} | Page officielle confidentielle
+    </div>
+
 </body>
 </html>

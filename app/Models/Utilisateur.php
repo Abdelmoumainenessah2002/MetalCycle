@@ -27,6 +27,13 @@ class Utilisateur extends Authenticatable
     ];
 
     /**
+     * In-memory per-request cache of permissions for this user's profile.
+     *
+     * @var array<string, array<string, bool>>|null
+     */
+    private ?array $cachedPermissions = null;
+
+    /**
      * تحديد العلاقة العكسية مع جدول الشخص بشكل صريح لـ SQL Server
      */
     public function person()
@@ -48,8 +55,25 @@ class Utilisateur extends Authenticatable
     public function canAccess($pageCode, $actionCode)
     {
         // إذا لم يكن للمستخدم بروفايل أو كان البروفايل معطلاً، ارفض الدخول فوراً
-        if (!$this->profile || !$this->profile->actif) {
+        if (!$this->profile_id || !$this->profile || !$this->profile->actif) {
             return false;
+        }
+
+        // Load all permissions for this profile once per HTTP request
+        if ($this->cachedPermissions === null) {
+            $rows = DB::table('profile_page_action')
+                ->join('SystemPage', 'profile_page_action.page_id', '=', 'SystemPage.id')
+                ->join('SystemAction', 'profile_page_action.action_id', '=', 'SystemAction.id')
+                ->where('profile_page_action.profile_id', $this->profile_id)
+                ->select('SystemPage.code as page_code', 'SystemAction.code as action_code')
+                ->get();
+
+            $this->cachedPermissions = [];
+            foreach ($rows as $row) {
+                $page = strtolower((string) $row->page_code);
+                $action = strtolower((string) $row->action_code);
+                $this->cachedPermissions[$page][$action] = true;
+            }
         }
 
         // دعم أسماء العمليات القياسية والسابقة في قاعدة البيانات (Smart Aliases)
@@ -58,18 +82,21 @@ class Utilisateur extends Authenticatable
             'validatee' => ['validate', 'validatee'],
             'cancel'    => ['cancel', 'annuler'],
             'annuler'   => ['cancel', 'annuler'],
+            'exporter'  => ['exporter', 'imprimer'],
+            'imprimer'  => ['exporter', 'imprimer'],
         ];
 
-        $actions = $actionAliases[$actionCode] ?? [$actionCode];
+        $normalizedPage = strtolower((string) $pageCode);
+        $normalizedAction = strtolower((string) $actionCode);
+        $actions = $actionAliases[$normalizedAction] ?? [$normalizedAction];
 
-        // استعلام مباشر وسريع داخل الجدول الوسيط الثلاثي (profile_page_action)
-        return DB::table('profile_page_action')
-            ->join('SystemPage', 'profile_page_action.page_id', '=', 'SystemPage.id')
-            ->join('SystemAction', 'profile_page_action.action_id', '=', 'SystemAction.id')
-            ->where('profile_page_action.profile_id', $this->profile_id)
-            ->where('SystemPage.code', $pageCode)
-            ->whereIn('SystemAction.code', $actions)
-            ->exists();
+        foreach ($actions as $action) {
+            if (!empty($this->cachedPermissions[$normalizedPage][$action])) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function getAuthPassword()

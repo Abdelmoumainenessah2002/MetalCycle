@@ -39,7 +39,9 @@
                 <th>Type</th>
                 <th>Marque / Modèle</th>
                 <th>Immatriculation</th>
-                <th>N° de série</th> <th>État</th>
+                <th>N° de série</th>
+                <th>Capacité max</th>
+                <th>État</th>
                 <th>Actions</th>
             </tr>
         </thead>
@@ -58,6 +60,15 @@
                 
                 <td style="color: #475569; font-weight: 500;">
                     {{ $equipement->numero_serie ?? '---' }}
+                </td>
+
+                <td style="color: #0f172a; font-weight: 600; white-space: nowrap;">
+                    @if($equipement->capacite_max !== null)
+                        {{ number_format($equipement->capacite_max, 0, ',', ' ') }} Kg
+                        <small style="color: #64748b; font-weight: 500;">({{ number_format($equipement->capacite_max / 1000, 2, ',', ' ') }} T)</small>
+                    @else
+                        <span style="color: #94a3b8; font-weight: 500;">---</span>
+                    @endif
                 </td>
 
                 <td>
@@ -93,7 +104,7 @@
             </tr>
             @empty
             <tr>
-                <td colspan="8" style="text-align:center; color: #888; padding: 30px;">Aucun équipement trouvé dans la base de données.</td> </tr>
+                <td colspan="9" style="text-align:center; color: #888; padding: 30px;">Aucun équipement trouvé dans la base de données.</td> </tr>
             @endforelse
         </tbody>
     </table>
@@ -117,15 +128,21 @@
                 </div>
             </div>
 
-            <div style="display: flex; flex-direction: column; gap: 6px;">
-                <label style="font-size: 13px; color: #334155; font-weight: 600;">Type</label>
-                <select name="type" required style="padding:12px; border:1px solid #e2e8f0; border-radius:10px; width:100%; box-sizing:border-box; color:#0f172a; background-color: white;">
-                    <option value="">Sélectionnez le Type</option>
-                    <option value="Camion">Camion</option>
-                    <option value="Chariot">Chariot élévateur</option>
-                    <option value="Broyeur">Broyeur</option>
-                    <option value="Balance">Balance Industrielle</option>
-                </select>
+            <div style="display: flex; gap: 15px;">
+                <div style="flex: 1; display: flex; flex-direction: column; gap: 6px;">
+                    <label style="font-size: 13px; color: #334155; font-weight: 600;">Type</label>
+                    <select name="type" required style="padding:12px; border:1px solid #e2e8f0; border-radius:10px; width:100%; box-sizing:border-box; color:#0f172a; background-color: white;">
+                        <option value="">Sélectionnez le Type</option>
+                        <option value="Camion">Camion</option>
+                        <option value="Chariot">Chariot élévateur</option>
+                        <option value="Broyeur">Broyeur</option>
+                        <option value="Balance">Balance Industrielle</option>
+                    </select>
+                </div>
+                <div style="flex: 1; display: flex; flex-direction: column; gap: 6px;">
+                    <label style="font-size: 13px; color: #334155; font-weight: 600;">Capacité maximale (Kg)</label>
+                    <input type="number" name="capacite_max" step="0.01" min="0" placeholder="Ex: 20000" style="padding:12px; border:1px solid #e2e8f0; border-radius:10px; width:100%; box-sizing:border-box;">
+                </div>
             </div>
             
             <div style="display: flex; gap: 15px;">
@@ -219,6 +236,11 @@
                 </div>
             </div>
 
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+                <label style="font-size: 13px; color: #334155; font-weight: 600;">Capacité maximale (Kg)</label>
+                <input type="number" name="capacite_max" id="edit_capacite_max" step="0.01" min="0" placeholder="Ex: 20000" style="padding:12px; border:1px solid #e2e8f0; border-radius:10px; width:100%; box-sizing:border-box;">
+            </div>
+
             <div style="display:flex; justify-content: flex-end; gap:12px; margin-top:15px; width:100%;">
                 <button type="button" onclick="closeEditModal()" style="background:#f1f5f9; color:#475569; border:none; padding:12px 26px; border-radius:10px; cursor:pointer; font-weight:600;">Annuler</button>
                 <button type="submit" style="background:#f59e0b; color:white; border:none; padding:12px 26px; border-radius:10px; cursor:pointer; font-weight:600;">Modifier</button>
@@ -245,6 +267,7 @@ function openEditModal(equipement) {
     document.getElementById('edit_modele').value = equipement.modele || '';
     document.getElementById('edit_immatriculation').value = equipement.immatriculation || '';
     document.getElementById('edit_numero_serie').value = equipement.numero_serie || '';
+    document.getElementById('edit_capacite_max').value = equipement.capacite_max ?? '';
     document.getElementById('edit_etat').value = equipement.etat;
     
     document.getElementById('editModal').style.display = 'flex';

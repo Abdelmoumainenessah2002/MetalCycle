@@ -18,7 +18,12 @@ class Equipement extends Model
         'modele',
         'immatriculation',
         'numero_serie',
+        'capacite_max',
         'etat',
         'actif'
+    ];
+
+    protected $casts = [
+        'capacite_max' => 'float',
     ];
 }

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ZoneStockage;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\DB;
 
 class ZoneStockageController extends Controller
 {
@@ -64,6 +65,14 @@ class ZoneStockageController extends Controller
     public function destroy($id)
     {
         $zone = ZoneStockage::findOrFail($id);
+
+        $hasStock = DB::table('StockMP')->where('zone_stockage_id', $id)->exists();
+        $hasReceptions = DB::table('Reception')->where('zone_stockage_id', $id)->exists();
+
+        if ($hasStock || $hasReceptions) {
+            return redirect()->back()->with('error', 'Impossible de supprimer cette zone car elle est liée à du stock ou des réceptions !');
+        }
+
         $zone->delete();
 
         return redirect()->back()->with('success', 'Zone supprimée avec succès.');

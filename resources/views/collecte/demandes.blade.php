@@ -28,6 +28,8 @@
             <option value="ALL">Tous les statuts</option>
             <option value="En attente">En attente</option>
             <option value="Validée">Validée</option>
+            <option value="Partiellement planifiée">Partiellement planifiée</option>
+            <option value="Planifiée">Planifiée</option>
             <option value="Traitée">Traitée</option>
             <option value="Annulée">Annulée</option>
             <option value="Refusée">Refusée</option>

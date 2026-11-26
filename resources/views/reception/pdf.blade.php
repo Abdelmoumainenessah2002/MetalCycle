@@ -1,0 +1,1 @@
+@include('receptions.pdf')

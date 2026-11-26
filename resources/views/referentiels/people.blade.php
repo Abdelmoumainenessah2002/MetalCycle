@@ -111,7 +111,7 @@
     <div style="background:white; width:100%; max-width:720px; padding: 25px 30px; border-radius: 20px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); overflow: hidden; box-sizing: border-box;">
         <h3 style="margin-top:0; margin-bottom: 18px; font-weight: 700; color: #1e293b; font-size: 20px;">Ajouter un Employé</h3>
         
-        <form action="{{ route('referentiels.people.store') }}" method="POST" style="display:flex; flex-direction:column; gap:12px; margin: 0;">
+        <form id="addForm" action="{{ route('referentiels.people.store') }}" method="POST" data-date-range-form data-date-error-message="La date d'embauche ne peut pas être antérieure à la date de naissance." style="display:flex; flex-direction:column; gap:12px; margin: 0;">
             @csrf
             
             <div style="display: flex; gap: 15px;">
@@ -142,11 +142,11 @@
             <div style="display: flex; gap: 15px;">
                 <div style="flex: 1; display: flex; flex-direction: column; gap: 4px;">
                     <label style="font-size: 13px; color: #334155; font-weight: 600;">Date de Naissance</label>
-                    <input type="date" name="date_naissance" style="padding:10px 14px; border:1px solid #e2e8f0; border-radius:10px; width:100%; box-sizing:border-box; font-size: 13px; outline: none;">
+                    <input type="date" name="date_naissance" data-date-start style="padding:10px 14px; border:1px solid #e2e8f0; border-radius:10px; width:100%; box-sizing:border-box; font-size: 13px; outline: none;">
                 </div>
                 <div style="flex: 1; display: flex; flex-direction: column; gap: 4px;">
                     <label style="font-size: 13px; color: #334155; font-weight: 600;">Date d'Embauche</label>
-                    <input type="date" name="date_embauche" style="padding:10px 14px; border:1px solid #e2e8f0; border-radius:10px; width:100%; box-sizing:border-box; font-size: 13px; outline: none;">
+                    <input type="date" name="date_embauche" data-date-end style="padding:10px 14px; border:1px solid #e2e8f0; border-radius:10px; width:100%; box-sizing:border-box; font-size: 13px; outline: none;">
                 </div>
             </div>
 
@@ -189,7 +189,7 @@
     <div style="background:white; width:100%; max-width:720px; padding: 25px 30px; border-radius: 20px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); overflow: hidden; box-sizing: border-box;">
         <h3 style="margin-top:0; margin-bottom: 18px; font-weight: 700; color: #1e293b; font-size: 20px;">Modifier l'Employé</h3>
         
-        <form id="editForm" method="POST" style="display:flex; flex-direction:column; gap:12px; margin: 0;">
+        <form id="editForm" method="POST" data-date-range-form data-date-error-message="La date d'embauche ne peut pas être antérieure à la date de naissance." style="display:flex; flex-direction:column; gap:12px; margin: 0;">
             @csrf
             @method('PUT')
             
@@ -221,11 +221,11 @@
             <div style="display: flex; gap: 15px;">
                 <div style="flex: 1; display: flex; flex-direction: column; gap: 4px;">
                     <label style="font-size: 13px; color: #334155; font-weight: 600;">Date de Naissance</label>
-                    <input type="date" name="date_naissance" id="edit_date_naissance" style="padding:10px 14px; border:1px solid #e2e8f0; border-radius:10px; width:100%; box-sizing:border-box; font-size: 13px; outline: none;">
+                    <input type="date" name="date_naissance" id="edit_date_naissance" data-date-start style="padding:10px 14px; border:1px solid #e2e8f0; border-radius:10px; width:100%; box-sizing:border-box; font-size: 13px; outline: none;">
                 </div>
                 <div style="flex: 1; display: flex; flex-direction: column; gap: 4px;">
                     <label style="font-size: 13px; color: #334155; font-weight: 600;">Date d'Embauche</label>
-                    <input type="date" name="date_embauche" id="edit_date_embauche" style="padding:10px 14px; border:1px solid #e2e8f0; border-radius:10px; width:100%; box-sizing:border-box; font-size: 13px; outline: none;">
+                    <input type="date" name="date_embauche" id="edit_date_embauche" data-date-end style="padding:10px 14px; border:1px solid #e2e8f0; border-radius:10px; width:100%; box-sizing:border-box; font-size: 13px; outline: none;">
                 </div>
             </div>
 
@@ -264,8 +264,16 @@
 </div>
 
 <script>
-function openAddModal() { document.getElementById('addModal').style.display = 'flex'; }
-function closeAddModal() { document.getElementById('addModal').style.display = 'none'; }
+function openAddModal() {
+    const addForm = document.getElementById('addForm');
+    if (addForm && addForm._dateRangeController) addForm._dateRangeController.clear();
+    document.getElementById('addModal').style.display = 'flex';
+}
+function closeAddModal() {
+    const addForm = document.getElementById('addForm');
+    if (addForm && addForm._dateRangeController) addForm._dateRangeController.clear();
+    document.getElementById('addModal').style.display = 'none';
+}
 
 function openEditModal(p) {
     document.getElementById('editForm').action = '/referentiels/personnel/' + p.id;
@@ -281,10 +289,20 @@ function openEditModal(p) {
     // 📅 استخراج التواريخ بشكل نظيف بصيغة YYYY-MM-DD لتوافق حقل الدخل من نوع date
     document.getElementById('edit_date_naissance').value = p.date_naissance ? p.date_naissance.substring(0, 10) : '';
     document.getElementById('edit_date_embauche').value = p.date_embauche ? p.date_embauche.substring(0, 10) : '';
+
+    const editForm = document.getElementById('editForm');
+    if (editForm && editForm._dateRangeController) {
+        editForm._dateRangeController.syncMin();
+        editForm._dateRangeController.clear();
+    }
     
     document.getElementById('editModal').style.display = 'flex';
 }
-function closeEditModal() { document.getElementById('editModal').style.display = 'none'; }
+function closeEditModal() {
+    const editForm = document.getElementById('editForm');
+    if (editForm && editForm._dateRangeController) editForm._dateRangeController.clear();
+    document.getElementById('editModal').style.display = 'none';
+}
 
 // 🔍 دالة جافاسكريبت للبحث الفوري في جدول الموظفين
 function filterPersonnelTable() {

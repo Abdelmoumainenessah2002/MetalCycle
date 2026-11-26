@@ -112,10 +112,11 @@ return [
             'prefix_indexes' => true,
             'encrypt' => 'yes',
             'trust_server_certificate' => true,
+            'pooling' => true,
 // 🟢 إضافة خيار تعيين ترتيب التاريخ للاتصال
-  'options' => [
+  'options' => (defined('PDO::SQLSRV_ATTR_ENCODING') && defined('PDO::SQLSRV_ENCODING_UTF8')) ? [
         PDO::SQLSRV_ATTR_ENCODING => PDO::SQLSRV_ENCODING_UTF8,
-    ],
+    ] : [],
     // 🟢 تنفيذ أمر ضبط التاريخ عند بدء الاتصال
     'statement' => 'SET DATEFORMAT ymd;',
             // 'encrypt' => env('DB_ENCRYPT', 'yes'),

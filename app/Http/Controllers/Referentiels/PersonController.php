@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Person;
 use App\Models\Role;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class PersonController extends Controller
 {
@@ -80,8 +81,12 @@ class PersonController extends Controller
     {
         $person = Person::findOrFail($id);
         
-        if($person->utilisateur()->exists()) { 
-            return redirect()->back()->with('error', 'Impossible de supprimer car cet employé possède un compte utilisateur !');
+        $hasAccount = $person->utilisateur()->exists();
+        $hasMissions = DB::table('MissionCollecte')->where('chauffeur_id', $id)->exists();
+        $hasReceptions = DB::table('Reception')->where('controleur_id', $id)->exists();
+
+        if ($hasAccount || $hasMissions || $hasReceptions) { 
+            return redirect()->back()->with('error', 'Impossible de supprimer cet employé car il possède un compte utilisateur ou est lié à des missions/réceptions !');
         }
 
         $person->delete();
